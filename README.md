@@ -2,7 +2,7 @@
 
 A mobile-first web page with the three numbers you need to brew a tea (**leaf quantity, water temperature and steeping time**), plus its origin on a map, for teas from around the world.
 
-**Live:** https://javierstark.github.io/TeaEnciclopedia/
+**Live:** https://javiertorralbo.dev/TeaEnciclopedia/
 
 ## Features
 

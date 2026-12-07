@@ -79,6 +79,8 @@ window.TEA_DATA = (function () {
     tiaInf: { name: "UK Tea & Infusions Association — About infusions (rooibos is brewed like black tea)", url: "https://tea.co.uk/about/infusions", kind: "industry" },
     w_grading: { name: "Wikipedia — Tea leaf grading", url: "https://en.wikipedia.org/wiki/Tea_leaf_grading", kind: "reference" },
     twGrade: { name: "Twinings (UK tea blender) — Tea grading", url: "https://twinings.co.uk/blogs/news/tea-grading", kind: "producer" },
+    dilmahNZ: { name: "Dilmah's tea expert Jon Houldsworth, in NZ Herald — Find the perfect morning cup of tea", url: "https://nzherald.co.nz/eatwell/food-news/find-the-perfect-morning-cup-of-tea/OQXGWTKJNEYBIWOHVIZS6UTEQU", kind: "producer" },
+    twWeek: { name: "Twinings, quoted in The Week — Tea experts share recipe for the perfect brew", url: "https://theweek.com/75612/tea-experts-share-recipe-for-the-perfect-brew", kind: "producer" },
     tiaFaq: { name: "UK Tea & Infusions Association — FAQs about infusions (use freshly boiled water)", url: "https://tea.co.uk/faqs-about-infusions", kind: "industry" },
   };
 
@@ -156,6 +158,16 @@ window.TEA_DATA = (function () {
       FF: { parts: ["Fst", "Fl"], harvest: true, text: "First flush: the first picking of spring, light and flowery.", src: ["w_darj"] },
       SF: { parts: ["Snd", "Fl"], harvest: true, text: "Second flush: the early-summer picking, fuller-bodied.", src: ["w_darj"] },
       AF: { parts: ["Aut", "Fl"], harvest: true, text: "Autumn flush: the last picking after the monsoon.", src: ["w_darj"] },
+    },
+    // Leaf size is the part of a grade that changes brewing: smaller leaf infuses faster, so it needs a shorter steep.
+    // Shown on single-origin black teas whose own steep time runs past the broken-leaf time.
+    leaf: {
+      whole: { label: "Whole leaf", codes: ["OP", "FOP", "GFOP", "TGFOP", "FTGFOP", "SFTGFOP"],
+        text: "Whole-leaf grades: the brewing values above apply." },
+      broken: { label: "Broken leaf", codes: ["BOP", "FBOP", "GFBOP", "TGFBOP", "BOPF", "PF", "PD"],
+        s: [180, 180], src: ["dilmahNZ"],
+        text: "Broken leaf and fannings infuse faster than whole leaf, so the steep is shorter: about three minutes, as for tea bags.",
+        textSrc: ["pct", "twWeek", "dilmahNZ"] },
     },
     ladders: [
       { title: "Whole leaf, from basic to finest", codes: ["OP", "FOP", "GFOP", "TGFOP", "FTGFOP", "SFTGFOP"] },
@@ -289,7 +301,8 @@ window.TEA_DATA = (function () {
     // ======================= INDIA · NEPAL =======================
     {
       id: "darjeeling-chamong-ff-op",
-      name: "Darjeeling First Flush (Chamong)", aka: ["Darjeeling Chamong FF OP", "Darjeeling Chamong First Flush OP", "Chamong FF", "Darjeeling first flush", "Darjeeling primera cosecha", "Orange Pekoe", "Chamong Tea Estate", "té negro Darjeeling"],
+      name: "Darjeeling First Flush (Chamong)", aka: ["Chamong FF", "Darjeeling Chamong First Flush", "Darjeeling first flush", "Darjeeling primera cosecha", "Chamong Tea Estate", "té negro Darjeeling"],
+      q: ["Darjeeling Chamong FF OP", "Darjeeling Chamong First Flush OP", "Orange Pekoe"], // search only: grades vary by lot
       type: "black", country: "India", region: "Darjeeling, West Bengal — Chamong Tea Garden",
       origin: [{ name: "Chamong Tea Garden", lat: 26.957435, lng: 88.153343 }],
       alt: "1,150–1,850 m", season: "First flush · spring (March–April)",
@@ -344,7 +357,7 @@ window.TEA_DATA = (function () {
     },
     {
       id: "assam-orthodox",
-      name: "Assam Orthodox", aka: ["Assam TGFOP", "Assam first flush", "Assam whole leaf", "té negro Assam", "Camellia sinensis var. assamica"],
+      name: "Assam Orthodox", q: ["Assam TGFOP"], aka: ["Assam first flush", "Assam whole leaf", "té negro Assam", "Camellia sinensis var. assamica"],
       type: "black", country: "India", region: "Assam — Brahmaputra valley (Upper Assam)",
       origin: [{ name: "Dibrugarh, Upper Assam", lat: 27.48, lng: 94.91 }],
       desc: "Whole-leaf black tea from the low, hot Brahmaputra valley, made from the native assamica variety. Malty, full-bodied and brisk; takes milk well.",
@@ -354,7 +367,7 @@ window.TEA_DATA = (function () {
     },
     {
       id: "assam-ctc",
-      name: "Assam CTC", aka: ["CTC", "crush tear curl", "Assam BOP", "té negro Assam CTC"],
+      name: "Assam CTC", q: ["Assam BOP"], aka: ["CTC", "crush tear curl", "té negro Assam CTC"],
       type: "black", country: "India", region: "Assam — Brahmaputra valley",
       origin: [{ name: "Dibrugarh, Upper Assam", lat: 27.48, lng: 94.91 }],
       desc: "Assam leaf processed by 'crush, tear, curl' machines into small granules. Brews fast, dark and strong — the backbone of breakfast blends and Indian chai.",
@@ -403,7 +416,7 @@ window.TEA_DATA = (function () {
     },
     {
       id: "ceylon-kandy",
-      name: "Ceylon Kandy", aka: ["Kandy", "Ceylon mid grown", "Ceylon FOP", "Ceilán Kandy"],
+      name: "Ceylon Kandy", q: ["Ceylon FOP"], aka: ["Kandy", "Ceylon mid grown", "Ceilán Kandy"],
       type: "black", country: "Sri Lanka", region: "Central Province — Kandy",
       origin: [{ name: "Kandy", lat: 7.2906, lng: 80.6337 }],
       alt: "600–1,200 m (2,000–4,000 ft)",

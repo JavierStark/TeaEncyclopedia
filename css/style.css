@@ -252,6 +252,15 @@ details.names p { font-size: .86rem; color: var(--ink-2); line-height: 1.55; }
 .letters dt b { display: inline-block; min-width: 2.2em; font-style: normal; font-family: var(--display); font-weight: 400; font-size: 1.15rem; color: var(--indigo); }
 .letters dd { margin: 1px 0 0 2.6em; font-size: .86rem; color: var(--ink-2); }
 
+/* Leaf grade selector on the tea page */
+.leafgrade { border-top: 1px solid var(--hair); border-bottom: 1px solid var(--hair); padding: 10px 0 4px; margin: 12px 0 10px; }
+.lg-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+.lg-lbl { font-family: var(--caps); letter-spacing: .12em; font-size: .9rem; color: var(--oxblood); }
+.leafgrade .ladder { gap: 5px; }
+.leafgrade .lchip { font-size: .92rem; padding: 3px 8px; }
+.leafgrade .grade { margin-top: 10px; }
+.leafgrade #lgNote { margin-top: 8px; }
+
 /* Footer */
 .foot { margin-top: 40px; padding-top: 14px; border-top: 3px double var(--rule); font-size: .82rem; color: var(--ink-2); }
 

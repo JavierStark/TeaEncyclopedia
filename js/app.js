@@ -12,7 +12,7 @@
     const g = GUIDE[e.guide] || GUIDE.black;
     const place = e.place;
     return {
-      id: curatedIds.has(e.id) ? "x-" + e.id : e.id,
+      id: curatedIds.has(e.id) ? "x-" + e.id : e.id, was: e.was,
       name: e.name, names: e.aka || [], type: e.type, blend: e.kind === "blend", listed: true, guide: g,
       country: place ? place.country : "", region: place ? place.region : "",
       origin: place ? [{ name: place.region, lat: place.lat, lng: place.lng }] : [],
@@ -21,6 +21,7 @@
   });
   const TEAS = curated.concat(listed).sort((a, b) => (a.blend ? 1 : 0) - (b.blend ? 1 : 0) || a.name.localeCompare(b.name));
   const BY_ID = Object.fromEntries(TEAS.map((t) => [t.id, t]));
+  TEAS.forEach((t) => { if (t.was && !BY_ID[t.was]) BY_ID[t.was] = t; }); // old links and saved teas still work
   TEAS.forEach((t, i) => { t.no = String(i + 1).padStart(3, "0"); });
 
   const TYPES = {
@@ -38,7 +39,7 @@
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private mode */ } },
   };
   const prefs = Object.assign({ qty: "g", temp: "C", cup: "source" }, store.get(LS_PREFS, {}));
-  let favs = store.get(LS_FAVS, []).filter((id) => BY_ID[id]);
+  let favs = [...new Set(store.get(LS_FAVS, []).filter((id) => BY_ID[id]).map((id) => BY_ID[id].id))];
   const savePrefs = () => store.set(LS_PREFS, prefs);
   const isFav = (id) => favs.includes(id);
   function toggleFav(id) {
@@ -153,7 +154,7 @@
     green: "té verde", white: "té blanco", yellow: "té amarillo", oolong: "té azul semi-oxidised semifermentado",
     black: "té negro red tea hong cha", dark: "té rojo pu-erh puerh heicha fermented", herbal: "infusion tisana",
   };
-  const HAY = new Map(TEAS.map((tea) => [tea.id, norm([tea.name, ...(tea.aka || []), ...(tea.names || []), TYPES[tea.type],
+  const HAY = new Map(TEAS.map((tea) => [tea.id, norm([tea.name, ...(tea.aka || []), ...(tea.q || []), ...(tea.names || []), TYPES[tea.type],
     TYPE_TERMS[tea.type], tea.type, tea.country, tea.region, ...(tea.origin || []).map((o) => o.name), tea.season,
     tea.blend ? "blend flavoured flavored aromatizado mezcla" : "", tea.ing ? tea.ing.text : ""].join(" "))]));
   const matches = (tea, tokens) => { const hay = HAY.get(tea.id); return tokens.every((t) => hay.includes(t)); };
@@ -302,34 +303,26 @@
   }
 
   // ---------- Grade letters (OP, FOP, TGFOP1 ...) ----------
-  // Finds grade codes in a tea's names: "FTGFOP1", "F.T.G.F.O.P.", "FBOPF EXS", "FF" ...
-  function findGrades(tea) {
-    const out = [], seen = new Set();
-    for (const raw of [tea.name, ...(tea.aka || []), ...(tea.names || [])]) {
-      const s = String(raw)
-        .replace(/\b(?:[A-Za-z]\.){2,}[A-Za-z]?\.?/g, (m) => m.replace(/\./g, "")) // F.T.G.F.O.P. -> FTGFOP
-        .replace(/\b([A-Za-z]{2,}OPF?)[\s-]+(1|EXS)\b/g, "$1$2");                     // TGFOP 1 -> TGFOP1
-      for (const tok of s.split(/[^A-Za-z0-9]+/)) {
-        if (tok.length < 2) continue;
-        const up = tok.toUpperCase();
-        let base = up, exs = false, one = false;
-        const mx = base.match(/^(.+?)(?:EXSPL|EXSP|EXS)$/);
-        if (mx) { base = mx[1]; exs = true; }
-        if (/^.+1$/.test(base) && GRADES.codes[base.slice(0, -1)]) { base = base.slice(0, -1); one = true; }
-        const c = GRADES.codes[base];
-        if (!c) continue;
-        // Short codes only count in capitals ("OP", "FF"); long ones in any case ("tgfop1")
-        if (tok !== up && (c.harvest || up.length < 4)) continue;
-        const label = base + (one ? "1" : "") + (exs ? " EXS" : "");
-        if (seen.has(label)) continue;
-        seen.add(label);
-        out.push({ code: base, one, exs, label });
-      }
-    }
-    return out.sort((a, b) => !!GRADES.codes[a.code].harvest - !!GRADES.codes[b.code].harvest).slice(0, 4);
-  }
   const gradeKeys = (g) => [...GRADES.codes[g.code].parts, ...(g.one ? ["one"] : []), ...(g.exs ? ["EXS"] : [])];
   const gradeSrcIds = (g) => [...GRADES.codes[g.code].src, ...gradeKeys(g).flatMap((k) => GRADES.letters[k].src)];
+
+  // Leaf grade changes brewing only through leaf size (broken leaf infuses faster). Offered on single-origin
+  // black teas from the countries that grade this way, when the tea's own steep runs past the broken-leaf time.
+  const GRADE_LANDS = /India|Sri Lanka|Nepal|Bangladesh|Kenya|Malawi|Rwanda|Tanzania|Uganda|Burundi/;
+  function leafGradeApplies(tea) {
+    const s = tea.brew && tea.brew.s;
+    return tea.type === "black" && !tea.blend && GRADE_LANDS.test(tea.country || "") && !!s && !tea.brew.sLabel &&
+      s[1] > GRADES.leaf.broken.s[1] && ![tea.name, ...(tea.aka || [])].some((n) => /\bCTC\b/.test(n));
+  }
+  function withLeaf(tea, leaf) {
+    if (leaf !== "broken") return tea;
+    const B = GRADES.leaf.broken;
+    return Object.assign({}, tea, {
+      brew: Object.assign({}, tea.brew, { s: B.s, sLabel: null }),
+      src: Object.assign({}, tea.src, { time: B.src }),
+      general: [...new Set([...(tea.general || []), "time"])],
+    });
+  }
 
   let gradeRefs = () => ""; // set by the page that shows grade cards, so refs use its source numbers
   const codeInfo = (code) => `${esc(GRADES.codes[code].text)}${gradeRefs(GRADES.codes[code].src)}`;
@@ -414,7 +407,7 @@
   }
 
   // ---------- Detail ----------
-  function sourceUsage(tea, grades = []) {
+  function sourceUsage(tea, leafGrade = false) {
     const order = [], used = {};
     const add = (id, what) => {
       if (!SOURCES[id]) return;
@@ -423,18 +416,23 @@
     };
     ["qty", "temp", "time", "origin"].forEach((f) => (tea.src[f] || []).forEach((id) => add(id, FIELD_LABEL[f])));
     (tea.alts || []).forEach((a) => add(a.src, "other values"));
-    grades.forEach((g) => gradeSrcIds(g).forEach((id) => add(id, "grade letters")));
+    if (leafGrade) {
+      const B = GRADES.leaf.broken;
+      [...B.src, ...B.textSrc].forEach((id) => add(id, "broken-leaf time"));
+      ["whole", "broken"].forEach((c) => GRADES.leaf[c].codes.forEach((code) => gradeSrcIds({ code }).forEach((id) => add(id, "grade letters"))));
+    }
     return order.map((id, i) => ({ id, n: i + 1, s: SOURCES[id], what: [...used[id]] }));
   }
 
   function renderDetail(tea) {
     const fav = isFav(tea.id);
-    const grades = findGrades(tea);
-    const usage = sourceUsage(tea, grades);
+    const leafOK = leafGradeApplies(tea);
+    let leaf = "whole";
+    const cur = () => withLeaf(tea, leaf);
+    const usage = sourceUsage(tea, leafOK);
     const num = Object.fromEntries(usage.map((u) => [u.id, u.n]));
     const refs = (ids) => (ids || []).map((id) => num[id]).filter(Boolean).sort((a, b) => a - b).map((n) => `<a href="#src-${n}" class="ref">[${n}]</a>`).join("");
     gradeRefs = refs;
-    const gen = new Set(tea.general || []);
 
     app.innerHTML = `
       <a class="back" href="#/">${ICON.back} All teas</a>
@@ -464,23 +462,24 @@
         </select>
       </div>
 
-      ${tea.brew.s ? `
-      <div class="timer" id="timer" role="timer" aria-live="polite">
-        <span class="clock" id="clock"></span>
-        <div class="ctrls">
-          <button type="button" id="tMinus" aria-label="15 seconds less">−15s</button>
-          <button type="button" id="tPlus" aria-label="15 seconds more">+15s</button>
-          <button type="button" id="tReset" class="reset" aria-label="Reset timer" title="Reset">↺</button>
-          <button type="button" class="go" id="tGo">Start</button>
+      ${leafOK ? `
+      <div class="leafgrade">
+        <div class="lg-row"><span class="lg-lbl">Leaf grade</span>
+          <div class="seg" id="leafSeg">${["whole", "broken"].map((c) => `<button type="button" value="${c}">${GRADES.leaf[c].label}</button>`).join("")}</div>
         </div>
+        <div class="ladder" id="lgCodes"></div>
+        <div id="lgCard"></div>
+        <p class="note-gen" id="lgNote"></p>
       </div>` : ""}
+
+      <div id="timerBox"></div>
 
       ${tea.brew.method ? `<div class="method"><b>Method.</b> ${esc(tea.brew.method)}</div>` : ""}
       ${tea.brew.inf ? `<div class="method"><b>Note.</b> ${esc(tea.brew.inf)}</div>` : ""}
       ${tea.listed
         ? `<p class="note-gen"><b>*</b> General guideline: this tea has no curated entry yet, so all three values are the sourced guideline for ${esc(tea.guide.label)}${tea.blend ? " (the base tea of this blend)" : ""}. Check the packet, and adjust to taste.</p>`
-        : gen.size ? `<p class="note-gen"><b>*</b> General guideline: no tea-specific figure was found in producer or official sources, so the value comes from category-level guidance (for example, for all black teas). ${tea.note ? esc(tea.note) : ""}</p>` : ""}
-      <p class="note-gen">Sources for the values above: quantity ${refs(tea.src.qty)} · temperature ${refs(tea.src.temp)} · time ${refs(tea.src.time)}</p>
+        : (tea.general || []).length ? `<p class="note-gen"><b>*</b> General guideline: no tea-specific figure was found in producer or official sources, so the value comes from category-level guidance (for example, for all black teas). ${tea.note ? esc(tea.note) : ""}</p>` : ""}
+      <p class="note-gen" id="srcLine"></p>
 
       ${tea.ing ? `
       <section class="block">
@@ -497,13 +496,6 @@
         <p class="map-note">${tea.listed
           ? "Approximate: the region named by the tea's name."
           : `Approximate location of the producing area${tea.origin.length > 1 ? "s" : ""}. Origin sources ${refs(tea.src.origin)}`}</p>
-      </section>` : ""}
-
-      ${grades.length ? `
-      <section class="block">
-        <h2>Grade letters</h2>
-        <p class="map-note">From the tea's names. Tap a letter to see what it means, or see <a href="#/grades/${grades[0].code}">all grade letters</a>.</p>
-        ${grades.map(gradeCard).join("")}
       </section>` : ""}
 
       ${tea.desc ? `
@@ -535,7 +527,8 @@
       ${footer()}`;
 
     const renderStats = () => {
-      const q = qtyParts(tea), t = tempParts(tea), s = timeParts(tea);
+      const tv = cur(), gen = new Set(tv.general || []);
+      const q = qtyParts(tv), t = tempParts(tv), s = timeParts(tv);
       const star = (f) => (gen.has(f) ? '<span class="gen" title="General guideline">*</span>' : "");
       app.querySelector("#statsBox").innerHTML = `
         <div class="label-card">
@@ -548,7 +541,51 @@
         ${tea.region ? `<div class="label-foot">${esc(tea.region)}</div>` : ""}
         </div>`;
     };
-    renderStats();
+    const renderSrcLine = () => {
+      const tv = cur();
+      app.querySelector("#srcLine").innerHTML = `Sources for the values above: quantity ${refs(tv.src.qty)} · temperature ${refs(tv.src.temp)} · time ${refs(tv.src.time)}`;
+    };
+    const renderTimer = () => {
+      stopTimer();
+      const tv = cur();
+      app.querySelector("#timerBox").innerHTML = tv.brew.s ? `
+      <div class="timer" id="timer" role="timer" aria-live="polite">
+        <span class="clock" id="clock"></span>
+        <div class="ctrls">
+          <button type="button" id="tMinus" aria-label="15 seconds less">−15s</button>
+          <button type="button" id="tPlus" aria-label="15 seconds more">+15s</button>
+          <button type="button" id="tReset" class="reset" aria-label="Reset timer" title="Reset">↺</button>
+          <button type="button" class="go" id="tGo">Start</button>
+        </div>
+      </div>` : "";
+      if (tv.brew.s) setupTimer(tv);
+    };
+    renderStats(); renderSrcLine(); renderTimer();
+
+    // Leaf grade: whole or broken leaf; each grade chip opens its letters
+    if (leafOK) {
+      const renderLeaf = () => {
+        const C = GRADES.leaf[leaf];
+        app.querySelectorAll("#leafSeg button").forEach((b) => b.setAttribute("aria-pressed", String(b.value === leaf)));
+        app.querySelector("#lgCodes").innerHTML = C.codes.map((c) => `<button type="button" class="lchip" data-code="${c}" aria-pressed="false">${c}</button>`).join("");
+        app.querySelector("#lgCard").innerHTML = "";
+        app.querySelector("#lgNote").innerHTML = `${esc(C.text)}${C.textSrc ? refs(C.textSrc) : ""} Tap a grade to read its letters, or see <a href="#/grades">all grade letters</a>.`;
+      };
+      app.querySelector("#leafSeg").addEventListener("click", (e) => {
+        const b = e.target.closest("button");
+        if (!b || b.value === leaf) return;
+        leaf = b.value; renderLeaf(); renderStats(); renderSrcLine(); renderTimer();
+      });
+      app.querySelector("#lgCodes").addEventListener("click", (e) => {
+        const b = e.target.closest(".lchip");
+        if (!b) return;
+        const on = b.getAttribute("aria-pressed") !== "true";
+        app.querySelectorAll("#lgCodes .lchip").forEach((x) => x.setAttribute("aria-pressed", "false"));
+        b.setAttribute("aria-pressed", String(on));
+        app.querySelector("#lgCard").innerHTML = on ? gradeCard({ code: b.dataset.code, one: false, exs: false, label: b.dataset.code }) : "";
+      });
+      renderLeaf();
+    }
 
     // unit toggles
     const syncSeg = () => {
@@ -568,7 +605,6 @@
       e.currentTarget.setAttribute("aria-label", (isFav(tea.id) ? "Remove from" : "Save to") + " quick access");
     });
 
-    if (tea.brew.s) setupTimer(tea);
 
     const m = (tea.origin || []).length ? baseMap(app.querySelector("#map"), { zoomControl: true }) : null;
     if (m) {

@@ -298,9 +298,16 @@ def flavour_key(name, typ):
     return (typ or "?") + "|" + " ".join(toks)
 
 
-def standard_name(name, shop, typ, flav):
-    """A clean, standard display name: no shop prefixes, packaging, sizes or certification words."""
+# Leaf grade codes (OP, FOP, TGFOP1, F.T.G.F.O.P., FBOPF EXS ...). They describe one lot's leaf size, and shops sell
+# the same tea in different grades, so they are kept out of the standard name (product names keep them, for search).
+GRADE_CODE = re.compile(r"(?<![\w.])(?:(?:[A-Z]\.){2,}[A-Z]?\.?|(?:S?F?T?G?F?B?OPF?|BOPF|BP|PF|PD|NOP|F?TGFP)1?(?:\s*EX\.?\s?SP?L?\.?)?)(?![\w.])")
+
+
+def standard_name(name, shop, typ, flav, grades=False):
+    """A clean, standard display name: no shop prefixes, packaging, sizes, certification words or leaf grades."""
     n = nice_name(name, shop)
+    if not grades:
+        n = GRADE_CODE.sub(" ", n)
     mixed = re.match(r"^T[ée]\s+Blanco\s+y\s+Verde\s+", n, flags=re.I)
     if mixed:  # white and green tea together
         n, typ = n[mixed.end():], "whitegreen"
@@ -453,6 +460,7 @@ def main():
         typ = first["type"]
         flav = any(x["flav"] for x in rs)
         name = standard_name(first["name"], first["shop"], typ, flav)
+        old_name = standard_name(first["name"], first["shop"], typ, flav, grades=True)
         place = None
         for x in rs:
             place = find_place(x["name"]) or place
@@ -466,6 +474,8 @@ def main():
             eid = f"{base}-{i}"; i += 1
         used_ids.add(eid)
         e = OrderedDict(id=eid, name=name, type=typ, kind="blend" if flav else "pure", guide=guide_for(name, typ, place))
+        was = re.sub(r"[^a-z0-9]+", "-", norm(old_name)).strip("-")[:60]
+        if was != eid and was not in used_ids: e["was"] = was  # id before grade codes left the name (keeps saved teas)
         aka = sorted(set(nice_name(x["name"], x["shop"]) for x in rs) - {name})
         if aka: e["aka"] = aka
         if place: e["place"] = place

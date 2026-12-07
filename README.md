@@ -11,7 +11,7 @@ A mobile-first web page with the three numbers you need to brew a tea (**leaf qu
 - Quantity in **grams or teaspoons**, temperature in **°C or °F**, scaled to your cup size
 - Steeping timer with sound, vibration and a reset button
 - Origin map for every tea (Leaflet with OpenStreetMap tiles) and a world map of all teas
-- **Grade letters** (OP, FOP, TGFOP1, FBOPF EXS ...): teas whose names carry them show each letter as a tile you can tap for its meaning, plus a glossary page
+- **Leaf grade** (OP, FOP, BOP ...): tea names leave grades out, since the same tea is sold in different grades. Where leaf size changes brewing (single-origin black teas), a whole/broken leaf switch adjusts the steep time, and each grade opens tappable letter tiles; a glossary page explains them all
 - **Quick access**: star teas to keep them at the top; the list is saved on your device (localStorage)
 - Every value cites its sources, each labelled by kind: Official, Producer, Industry body or Reference
 - About 640 teas: a curated core with tea-specific sources, plus the wider range of pure teas and flavoured blends sold by tea shops (search also matches their product names)

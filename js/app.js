@@ -147,6 +147,12 @@
   }
   window.addEventListener("hashchange", route);
 
+  // The tea page's first screen is the brewing view: it needs the sticky header's height
+  const topbarH = () => (document.querySelector(".topbar") || { offsetHeight: 0 }).offsetHeight;
+  const setTopbarH = () => document.documentElement.style.setProperty("--topbar-h", `${topbarH()}px`);
+  window.addEventListener("resize", setTopbarH);
+  setTopbarH();
+
   // Reference links ([1], [2] ...) jump to the source on the same page. They must not change the
   // hash, or the router would read "#src-1" as an unknown page and show the tea list.
   document.addEventListener("click", (e) => {
@@ -451,21 +457,24 @@
     const refs = (ids) => (ids || []).map((id) => num[id]).filter(Boolean).sort((a, b) => a - b).map((n) => `<a href="#src-${n}" class="ref">[${n}]</a>`).join("");
     gradeRefs = refs;
 
+    // Method and notes: in the first screen only when there is no timer (e.g. whisked matcha)
+    const notes = (tea.brew.method ? `<div class="method"><b>Method.</b> ${esc(tea.brew.method)}</div>` : "") +
+      (tea.brew.inf ? `<div class="method"><b>Note.</b> ${esc(tea.brew.inf)}</div>` : "");
     app.innerHTML = `
+      <section class="brew-view${tea.brew.s ? "" : " no-timer"}">
       <a class="back" href="#/">${ICON.back} All teas</a>
       <div class="d-head">
         <div>
-          <div class="no">No. ${tea.no}${tea.country ? " · " + esc(tea.country) : ""}</div>
+          <div class="no">No. ${tea.no} · <span class="dot ${tea.type}"></span>${esc(TYPES[tea.type])}${tea.blend ? " blend" : ""}${tea.country ? " · " + esc(tea.country) : ""}</div>
           <h1>${esc(tea.name)}</h1>
           ${tea.aka && tea.aka.length ? `<p class="d-aka">${esc(tea.aka.join(" · "))}</p>` : ""}
         </div>
         <button class="star" id="favBtn" aria-pressed="${fav}" aria-label="${fav ? "Remove from" : "Save to"} quick access">${ICON.star}</button>
       </div>
-      <div class="d-meta">
-        <span><span class="dot ${tea.type}"></span><span class="typebadge">${esc(TYPES[tea.type])}${tea.blend ? " blend" : ""}</span></span>
+      ${tea.alt || tea.season ? `<div class="d-meta">
         ${tea.alt ? `<span>Altitude ${esc(tea.alt)}</span>` : ""}
         ${tea.season ? `<span>${esc(tea.season)}</span>` : ""}
-      </div>
+      </div>` : ""}
 
       <div id="statsBox"></div>
 
@@ -473,25 +482,30 @@
         <div class="seg" data-pref="qty"><button value="g" type="button">g</button><button value="tsp" type="button">tsp</button></div>
         <div class="seg" data-pref="temp"><button value="C" type="button">°C</button><button value="F" type="button">°F</button></div>
         <select class="cup" id="cupSel" aria-label="Cup size">
-          <option value="source">Cup: as source (${tea.brew.ml} ml)</option>
-          ${[150, 200, 250, 300, 350, 500].map((v) => `<option value="${v}">Cup: ${v} ml</option>`).join("")}
+          <option value="source">Cup ${tea.brew.ml} ml (source)</option>
+          ${[150, 200, 250, 300, 350, 500].map((v) => `<option value="${v}">Cup ${v} ml</option>`).join("")}
         </select>
       </div>
 
       ${leafOK ? `
       <div class="leafgrade">
-        <div class="lg-row"><span class="lg-lbl">Leaf grade</span>
+        <div class="lg-row" role="group" aria-label="Leaf grade">
           <div class="seg" id="leafSeg">${["whole", "broken"].map((c) => `<button type="button" value="${c}">${GRADES.leaf[c].label}</button>`).join("")}</div>
+          <button type="button" class="lg-more" id="lgMore" aria-expanded="false" aria-controls="lgPanel">Which grade?</button>
         </div>
-        <div class="ladder" id="lgCodes"></div>
-        <div id="lgCard"></div>
-        <p class="note-gen" id="lgNote"></p>
+        <div id="lgPanel" hidden>
+          <div class="ladder" id="lgCodes"></div>
+          <div id="lgCard"></div>
+          <p class="note-gen" id="lgNote"></p>
+        </div>
       </div>` : ""}
 
       <div id="timerBox"></div>
 
-      ${tea.brew.method ? `<div class="method"><b>Method.</b> ${esc(tea.brew.method)}</div>` : ""}
-      ${tea.brew.inf ? `<div class="method"><b>Note.</b> ${esc(tea.brew.inf)}</div>` : ""}
+      ${tea.brew.s ? "" : notes}
+      <button type="button" class="more-cue" id="moreCue">More about this tea <span aria-hidden="true">↓</span></button>
+      </section>
+      ${tea.brew.s && notes ? `<div class="after-view">${notes}</div>` : ""}
 
       ${(tea.origin || []).length ? `
       <section class="block">
@@ -548,7 +562,9 @@
       const tv = cur();
       app.querySelector("#timerBox").innerHTML = tv.brew.s ? `
       <div class="timer" id="timer" role="timer" aria-live="polite">
+        <span class="t-lbl">Steep timer</span>
         <span class="clock" id="clock"></span>
+        <span class="t-bar" aria-hidden="true"><i id="tBar"></i></span>
         <div class="ctrls">
           <button type="button" id="tMinus" aria-label="15 seconds less">−15s</button>
           <button type="button" id="tPlus" aria-label="15 seconds more">+15s</button>
@@ -559,6 +575,10 @@
       if (tv.brew.s) setupTimer(tv);
     };
     renderStats(); renderTimer();
+    app.querySelector("#moreCue").addEventListener("click", () => {
+      const next = app.querySelector(".brew-view").nextElementSibling;
+      if (next) window.scrollTo({ top: next.getBoundingClientRect().top + window.scrollY - topbarH() - 8, behavior: "smooth" });
+    });
 
     // Leaf grade: whole or broken leaf; each grade chip opens its letters
     if (leafOK) {
@@ -573,6 +593,11 @@
         const b = e.target.closest("button");
         if (!b || b.value === leaf) return;
         leaf = b.value; renderLeaf(); renderStats(); renderTimer();
+      });
+      app.querySelector("#lgMore").addEventListener("click", (e) => {
+        const open = e.currentTarget.getAttribute("aria-expanded") !== "true";
+        e.currentTarget.setAttribute("aria-expanded", String(open));
+        app.querySelector("#lgPanel").hidden = !open;
       });
       app.querySelector("#lgCodes").addEventListener("click", (e) => {
         const b = e.target.closest(".lchip");
@@ -626,6 +651,8 @@
     const show = () => {
       const s = Math.max(0, timer.left);
       clock.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+      const bar = app.querySelector("#tBar");
+      if (bar) bar.style.width = `${(1 - s / timer.total) * 100}%`;
     };
     const stop = () => { clearInterval(timer.int); timer.running = false; go.textContent = timer.left <= 0 ? "Reset" : "Start"; };
     go.addEventListener("click", () => {

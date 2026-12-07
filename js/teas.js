@@ -76,6 +76,8 @@ window.TEA_DATA = (function () {
     w_dianhong: { name: "Wikipedia — Dianhong", url: "https://en.wikipedia.org/wiki/Dianhong", kind: "reference" },
     w_lapsang: { name: "Wikipedia — Lapsang souchong", url: "https://en.wikipedia.org/wiki/Lapsang_souchong", kind: "reference" },
     w_puer: { name: "Wikipedia — Pu'er tea", url: "https://en.wikipedia.org/wiki/Pu%27er_tea", kind: "reference" },
+    tiaInf: { name: "UK Tea & Infusions Association — About infusions (rooibos is brewed like black tea)", url: "https://tea.co.uk/about/infusions", kind: "industry" },
+    tiaFaq: { name: "UK Tea & Infusions Association — FAQs about infusions (use freshly boiled water)", url: "https://tea.co.uk/faqs-about-infusions", kind: "industry" },
   };
 
   // Category-level guidance reused where no tea-specific figure exists (flagged in the UI)
@@ -84,11 +86,34 @@ window.TEA_DATA = (function () {
     qty: { g: 2.5, ml: 220 },
   };
 
+  // Brewing guideline per kind of tea, for teas without their own curated entry (list built by
+  // tools/build_catalog.py into js/catalog.js). Always shown as general guidance, never as tea-specific.
+  const GUIDE = {
+    black: { label: "black tea", brew: { g: 2.5, ml: 220, gTsp: 2.5, t: [90, 98], s: [180, 300] },
+      src: { qty: ["dilmah", "tia"], temp: ["tia"], time: ["dilmah"] } },
+    green: { label: "green tea", brew: { g: 2.5, ml: 220, gTsp: 2.5, t: [75, 80], s: [120, 120] },
+      src: { qty: ["dilmah"], temp: ["dilmah", "tia"], time: ["dilmah"] } },
+    green_jp: { label: "Japanese green tea (sencha style)", brew: { g: 3, ml: 60, gTsp: 1.7, t: [70, 80], s: [60, 90], inf: "Second brew: hot water, about 10 s." },
+      src: { qty: ["uji", "fukujuen"], temp: ["kago", "uji"], time: ["kago"] } },
+    matcha: { label: "matcha", brew: { g: 1.7, ml: 75, gTsp: 2, t: [80, 90], s: null, method: "Sift, add water and whisk with a bamboo chasen until a fine froth forms." },
+      src: { qty: ["uji"], temp: ["uji", "horii"], time: ["uji"] } },
+    white: { label: "white tea", brew: { g: 2.5, ml: 220, gTsp: 1.5, t: [75, 80], s: [300, 300], sLabel: "up to 5 min" },
+      src: { qty: ["dilmah"], temp: ["w_silver"], time: ["w_silver"] } },
+    yellow: { label: "yellow tea", brew: { g: 2.5, ml: 220, gTsp: 1.5, t: [75, 75], s: [120, 120] },
+      src: { qty: ["dilmah"], temp: ["dilmah"], time: ["dilmah"] } },
+    oolong: { label: "oolong", brew: { g: 2.5, ml: 220, gTsp: 3, t: [85, 95], s: [120, 300] },
+      src: { qty: ["dilmah"], temp: ["dilmah", "tbrs"], time: ["dilmah", "tia"] } },
+    dark: { label: "pu-erh / dark tea", brew: { g: 2.5, ml: 220, gTsp: 3, t: [100, 100], s: [300, 300], sLabel: "up to 5 min", inf: "A quick rinse with hot water before the first infusion is common." },
+      src: { qty: ["dilmah"], temp: ["w_puer"], time: ["w_puer"] } },
+    rooibos: { label: "rooibos / honeybush", brew: { g: 2.5, ml: 220, gTsp: 2.5, t: [100, 100], s: [180, 300] },
+      src: { qty: ["tiaInf", "tia"], temp: ["tiaFaq"], time: ["tiaInf", "tia"] } },
+  };
+
   const T = [
     // ======================= JAPAN =======================
     {
-      id: "hojicha-kagoshima", featured: true,
-      name: "Hojicha (Kagoshima)", aka: ["Hōjicha", "ほうじ茶", "Houjicha", "roasted green tea", "té verde tostado"],
+      id: "hojicha-kagoshima",
+      name: "Kagoshima Hojicha", aka: ["Hojicha (Kagoshima)", "Té Verde Kagoshima Hojicha Bio", "Hōjicha", "ほうじ茶", "Houjicha", "roasted green tea", "té verde tostado"],
       type: "green", country: "Japan", region: "Kagoshima — Minamikyūshū (Chiran), Kirishima",
       origin: [{ name: "Minamikyūshū (Chiran)", lat: 31.38, lng: 130.44 }, { name: "Kirishima", lat: 31.74, lng: 130.76 }],
       desc: "Bancha or lower-grade sencha roasted until the leaf turns reddish-brown. The roast removes most bitterness and gives a toasty, sweet, low-astringency cup. Kagoshima is one of Japan's two largest tea prefectures; Minamikyūshū (home of the Chiran brand) alone produces almost half of its tea.",
@@ -207,8 +232,8 @@ window.TEA_DATA = (function () {
 
     // ======================= INDIA · NEPAL =======================
     {
-      id: "darjeeling-chamong-ff-op", featured: true,
-      name: "Darjeeling Chamong First Flush OP", aka: ["Chamong FF", "Darjeeling first flush", "Darjeeling primera cosecha", "Orange Pekoe", "Chamong Tea Estate", "té negro Darjeeling"],
+      id: "darjeeling-chamong-ff-op",
+      name: "Darjeeling First Flush (Chamong)", aka: ["Darjeeling Chamong FF OP", "Darjeeling Chamong First Flush OP", "Chamong FF", "Darjeeling first flush", "Darjeeling primera cosecha", "Orange Pekoe", "Chamong Tea Estate", "té negro Darjeeling"],
       type: "black", country: "India", region: "Darjeeling, West Bengal — Chamong Tea Garden",
       origin: [{ name: "Chamong Tea Garden", lat: 26.957435, lng: 88.153343 }],
       alt: "1,150–1,850 m", season: "First flush · spring (March–April)",
@@ -224,7 +249,7 @@ window.TEA_DATA = (function () {
     },
     {
       id: "darjeeling-ff-badamtam",
-      name: "Darjeeling First Flush (Badamtam)", aka: ["Badamtam", "Darjeeling FF", "Lebong valley", "primera cosecha"],
+      name: "Darjeeling First Flush (Badamtam)", aka: ["Darjeeling First Flush (Badamtam)", "Té Negro Darjeeling FF Premium Badamtam Bio", "Badamtam", "Darjeeling FF", "Lebong valley", "primera cosecha"],
       type: "black", country: "India", region: "Darjeeling — Lebong valley, Badamtam Tea Estate",
       origin: [{ name: "Badamtam Tea Estate", lat: 27.0944, lng: 88.2997 }],
       alt: "305–1,830 m", season: "First flush · spring (March–April)",
@@ -237,8 +262,22 @@ window.TEA_DATA = (function () {
       ],
     },
     {
+      id: "darjeeling-ff-singell",
+      name: "Darjeeling First Flush (Singell)", aka: ["Singell", "Darjeeling first flush 2026", "Té Negro Darjeeling Fresh FF Singell Bio 2026", "Kurseong", "primera cosecha"],
+      type: "black", country: "India", region: "Darjeeling — Kurseong, Singell Tea Estate",
+      origin: [{ name: "Singell Tea Estate, Kurseong (approx.)", lat: 26.89, lng: 88.28 }],
+      season: "First flush · spring 2026 (March–April)",
+      desc: "Organic first flush from the Singell estate on the slopes below Kurseong, in the southern part of the Darjeeling GI region. First flushes are the year's first spring picking: light, green-leaning, flowery and brisk.",
+      brew: { g: 2.5, ml: 240, gTsp: 2.5, t: [85, 90], s: [120, 180], inf: "Drink without milk." },
+      src: { qty: ["makai"], temp: ["w_darj"], time: ["w_darj"], origin: ["tbi", "w_darj"] },
+      alts: [
+        { src: "w_darj", text: "First flushes: 85–90 °C, 2–3 min." },
+        { src: "tia", text: "Darjeeling: 3 to 4 minutes, without milk." },
+      ],
+    },
+    {
       id: "darjeeling-sf-makaibari",
-      name: "Darjeeling Second Flush (Makaibari)", aka: ["Makaibari", "muscatel", "Darjeeling SF", "segunda cosecha", "Kurseong"],
+      name: "Darjeeling Second Flush (Makaibari)", aka: ["Darjeeling Second Flush (Makaibari)", "Té Negro Darjeeling SF Makaibari Bio", "Makaibari", "muscatel", "Darjeeling SF", "segunda cosecha", "Kurseong"],
       type: "black", country: "India", region: "Darjeeling — Kurseong, Makaibari Tea Estate",
       origin: [{ name: "Makaibari Tea Estate", lat: 26.855478, lng: 88.267652 }],
       alt: "600–1,500 m", season: "Second flush · early summer (May–June)",
@@ -607,5 +646,5 @@ window.TEA_DATA = (function () {
     },
   ];
 
-  return { SOURCES, T, GEN };
+  return { SOURCES, T, GEN, GUIDE };
 })();

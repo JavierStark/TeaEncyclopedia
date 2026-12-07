@@ -2,7 +2,7 @@
 
 A mobile-first web page with the three numbers you need to brew a tea (**leaf quantity, water temperature and steeping time**), plus its origin on a map, for teas from around the world.
 
-**Live:** https://javiertorralbo.dev/TeaEnciclopedia/
+**Live:** https://javiertorralbo.dev/TeaEncyclopedia/
 
 ## Features
 
@@ -13,6 +13,8 @@ A mobile-first web page with the three numbers you need to brew a tea (**leaf qu
 - Origin map for every tea (Leaflet with OpenStreetMap tiles) and a world map of all teas
 - **Quick access**: star teas to keep them at the top; the list is saved on your device (localStorage)
 - Every value cites its sources, each labelled by kind: Official, Producer, Industry body or Reference
+- About 640 teas: a curated core with tea-specific sources, plus the wider range of pure teas and flavoured blends sold by tea shops (search also matches their product names)
+- **Installable**: add it to your phone's home screen; it opens full screen and works offline
 
 ## Data policy
 
@@ -25,13 +27,19 @@ Brewing values come, in order of preference, from:
 
 When no tea-specific figure exists, a category-level guideline is used and marked with `*` in the page.
 
+Tea shops are used only to decide which teas to list, never as a source of brewing values. Teas without a curated entry get the sourced guideline for their kind of tea (green, Japanese green, matcha, white, yellow, oolong, black, pu-erh, rooibos), always flagged as general. For flavoured blends, the ingredient list comes from the blender's product page, the only place it exists.
+
 ## Structure
 
 ```
 index.html      page shell
 css/style.css   styles
-js/teas.js      dataset: teas and sources
+js/teas.js      curated dataset: teas, sources and per-type guidelines
+js/catalog.js   generated wider list (do not edit by hand)
 js/app.js       search, units, maps, timer, favourites
+sw.js           offline cache (service worker)
+manifest.webmanifest, icons/   install as an app
+tools/build_catalog.py         builds js/catalog.js from shop product lists
 ```
 
-It is a static site with no build step: open `index.html` or serve the folder.
+It is a static site with no build step: serve the folder (the offline cache needs http, not `file://`). `js/catalog.js` is regenerated with `python tools/build_catalog.py <raw-data-dir>` when the shop lists are refreshed.

@@ -1,8 +1,25 @@
 (function () {
   "use strict";
 
-  const { SOURCES, T } = window.TEA_DATA;
-  const TEAS = T.slice().sort((a, b) => (b.featured ? 1 : 0) - (a.featured ? 1 : 0) || a.name.localeCompare(b.name));
+  const { SOURCES, T, GUIDE } = window.TEA_DATA;
+  const CAT = window.TEA_CATALOG || { aliases: {}, entries: [] };
+
+  // Curated teas (js/teas.js) plus the wider list (js/catalog.js). A catalogue entry has no curated
+  // figures, so it takes the guideline for its kind of tea, and all three values are flagged as general.
+  const curatedIds = new Set(T.map((t) => t.id));
+  const curated = T.map((t) => Object.assign({}, t, { names: (CAT.aliases || {})[t.id] || [] }));
+  const listed = (CAT.entries || []).map((e) => {
+    const g = GUIDE[e.guide] || GUIDE.black;
+    const place = e.place;
+    return {
+      id: curatedIds.has(e.id) ? "x-" + e.id : e.id,
+      name: e.name, names: e.aka || [], type: e.type, blend: e.kind === "blend", listed: true, guide: g,
+      country: place ? place.country : "", region: place ? place.region : "",
+      origin: place ? [{ name: place.region, lat: place.lat, lng: place.lng }] : [],
+      brew: g.brew, src: Object.assign({ origin: [] }, g.src), general: ["qty", "temp", "time"], ing: e.ing,
+    };
+  });
+  const TEAS = curated.concat(listed).sort((a, b) => (a.blend ? 1 : 0) - (b.blend ? 1 : 0) || a.name.localeCompare(b.name));
   const BY_ID = Object.fromEntries(TEAS.map((t) => [t.id, t]));
 
   const TYPES = {
@@ -103,7 +120,8 @@
 
   // ---------- App state ----------
   const app = document.getElementById("app");
-  const ui = { q: "", type: "all", view: "list", scroll: 0 };
+  const PAGE = 60;
+  const ui = { q: "", type: "all", view: "list", scroll: 0, limit: PAGE };
   let maps = [];
   let timer = null;
 
@@ -131,14 +149,19 @@
     green: "té verde", white: "té blanco", yellow: "té amarillo", oolong: "té azul semi-oxidised semifermentado",
     black: "té negro red tea hong cha", dark: "té rojo pu-erh puerh heicha fermented", herbal: "infusion tisana",
   };
-  function matches(tea, tokens) {
-    const hay = norm([tea.name, ...(tea.aka || []), TYPES[tea.type], TYPE_TERMS[tea.type], tea.type, tea.country, tea.region,
-      ...(tea.origin || []).map((o) => o.name), tea.season, tea.blend ? "blend" : ""].join(" "));
-    return tokens.every((t) => hay.includes(t));
+  const HAY = new Map(TEAS.map((tea) => [tea.id, norm([tea.name, ...(tea.aka || []), ...(tea.names || []), TYPES[tea.type],
+    TYPE_TERMS[tea.type], tea.type, tea.country, tea.region, ...(tea.origin || []).map((o) => o.name), tea.season,
+    tea.blend ? "blend flavoured flavored aromatizado mezcla" : "", tea.ing ? tea.ing.text : ""].join(" "))]));
+  const matches = (tea, tokens) => { const hay = HAY.get(tea.id); return tokens.every((t) => hay.includes(t)); };
+  function inChip(t) {
+    if (ui.type === "all") return true;
+    if (ui.type === "saved") return isFav(t.id);
+    if (ui.type === "blend") return t.blend;
+    return t.type === ui.type;
   }
   function filtered() {
     const tokens = norm(ui.q).split(/\s+/).filter(Boolean);
-    return TEAS.filter((t) => (ui.type === "all" || (ui.type === "saved" ? isFav(t.id) : t.type === ui.type)) && matches(t, tokens));
+    return TEAS.filter((t) => inChip(t) && matches(t, tokens));
   }
 
   function renderHome() {
@@ -155,6 +178,7 @@
           <button class="chip" data-type="all" aria-pressed="${ui.type === "all"}">All</button>
           <button class="chip" data-type="saved" aria-pressed="${ui.type === "saved"}"><span style="color:var(--star)">★</span> Saved</button>
           ${typesPresent.map((k) => `<button class="chip" data-type="${k}" aria-pressed="${ui.type === k}"><span class="dot ${k}"></span>${TYPES[k]}</button>`).join("")}
+          <button class="chip" data-type="blend" aria-pressed="${ui.type === "blend"}">Flavoured blends</button>
         </div>
       </div>
       <section id="savedSec" aria-label="Quick access"></section>
@@ -166,10 +190,10 @@
       ${footer()}`;
 
     const q = app.querySelector("#q");
-    q.addEventListener("input", () => { ui.q = q.value; app.querySelector("#clearQ").hidden = !ui.q; renderResults(); });
-    app.querySelector("#clearQ").addEventListener("click", (e) => { e.preventDefault(); ui.q = ""; q.value = ""; e.currentTarget.hidden = true; renderResults(); q.focus(); });
+    q.addEventListener("input", () => { ui.q = q.value; ui.limit = PAGE; app.querySelector("#clearQ").hidden = !ui.q; renderResults(); });
+    app.querySelector("#clearQ").addEventListener("click", (e) => { e.preventDefault(); ui.q = ""; ui.limit = PAGE; q.value = ""; e.currentTarget.hidden = true; renderResults(); q.focus(); });
     app.querySelectorAll(".chip").forEach((c) => c.addEventListener("click", () => {
-      ui.type = c.dataset.type;
+      ui.type = c.dataset.type; ui.limit = PAGE;
       app.querySelectorAll(".chip").forEach((x) => x.setAttribute("aria-pressed", x === c));
       renderResults();
     }));
@@ -207,7 +231,11 @@
       return;
     }
     if (ui.view === "map") { renderWorldMap(box, res); return; }
-    box.innerHTML = `<ul class="list">${res.map(teaItem).join("")}</ul>`;
+    const shown = res.slice(0, ui.limit);
+    box.innerHTML = `<ul class="list">${shown.map(teaItem).join("")}</ul>
+      ${res.length > shown.length ? `<button class="btn more" id="moreBtn">Show more (${res.length - shown.length} left)</button>` : ""}`;
+    const more = box.querySelector("#moreBtn");
+    if (more) more.addEventListener("click", () => { const y = window.scrollY; ui.limit += PAGE * 2; renderResults(); window.scrollTo(0, y); });
     box.querySelectorAll(".star").forEach((b) => b.addEventListener("click", () => {
       toggleFav(b.dataset.id);
       b.setAttribute("aria-pressed", isFav(b.dataset.id));
@@ -224,8 +252,8 @@
     return `
       <li class="tea">
         <a class="main" href="#/tea/${t.id}">
-          <div class="n">${esc(t.name)}${t.featured ? '<span class="featured-tag">Featured</span>' : ""}</div>
-          <div class="o"><span class="dot ${t.type}"></span>${esc(TYPES[t.type])} · ${esc(t.country)}</div>
+          <div class="n">${esc(t.name)}</div>
+          <div class="o"><span class="dot ${t.type}"></span>${esc(TYPES[t.type])}${t.blend ? " · flavoured" : ""}${t.country ? " · " + esc(t.country) : ""}</div>
           <div class="k">
             <span title="Quantity">${ICON.leaf}${esc(s.q)}</span>
             <span title="Water temperature">${ICON.temp}${esc(s.t)}</span>
@@ -260,7 +288,7 @@
     if (!m) return;
     const col = TYPE_COLOR();
     const pts = [];
-    res.forEach((t) => (t.origin || []).forEach((o) => {
+    res.filter((t) => !t.listed || !t.blend).forEach((t) => (t.origin || []).forEach((o) => {
       pts.push([o.lat, o.lng]);
       L.circleMarker([o.lat, o.lng], { radius: 7, color: "#fff", weight: 1.5, fillColor: col[t.type], fillOpacity: .95 })
         .bindPopup(`<a href="#/tea/${t.id}"><b>${esc(t.name)}</b></a><br>${esc(o.name)}`)
@@ -296,12 +324,13 @@
         <div>
           <h1>${esc(tea.name)}</h1>
           ${tea.aka && tea.aka.length ? `<p class="d-aka">${esc(tea.aka.join(" · "))}</p>` : ""}
+          ${tea.listed ? `<p class="d-aka">${tea.blend ? "Flavoured blend · " : ""}Brewing values: general guideline for ${esc(tea.guide.label)}</p>` : ""}
         </div>
         <button class="star" id="favBtn" aria-pressed="${fav}" aria-label="${fav ? "Remove from" : "Save to"} quick access">${ICON.star}</button>
       </div>
       <div class="d-meta">
         <span><span class="dot ${tea.type}"></span><span class="typebadge">${esc(TYPES[tea.type])}${tea.blend ? " blend" : ""}</span></span>
-        <span>${ICON.pin}${esc(tea.country)}</span>
+        ${tea.country ? `<span>${ICON.pin}${esc(tea.country)}</span>` : ""}
         ${tea.alt ? `<span>⛰ ${esc(tea.alt)}</span>` : ""}
         ${tea.season ? `<span>${esc(tea.season)}</span>` : ""}
       </div>
@@ -329,20 +358,39 @@
 
       ${tea.brew.method ? `<div class="method"><b>Method.</b> ${esc(tea.brew.method)}</div>` : ""}
       ${tea.brew.inf ? `<div class="method"><b>Note.</b> ${esc(tea.brew.inf)}</div>` : ""}
-      ${gen.size ? `<p class="note-gen"><b>*</b> General guideline: no tea-specific figure was found in producer or official sources, so the value comes from category-level guidance (for example, for all black teas). ${tea.note ? esc(tea.note) : ""}</p>` : ""}
+      ${tea.listed
+        ? `<p class="note-gen"><b>*</b> General guideline: this tea has no curated entry yet, so all three values are the sourced guideline for ${esc(tea.guide.label)}${tea.blend ? " (the base tea of this blend)" : ""}. Check the packet, and adjust to taste.</p>`
+        : gen.size ? `<p class="note-gen"><b>*</b> General guideline: no tea-specific figure was found in producer or official sources, so the value comes from category-level guidance (for example, for all black teas). ${tea.note ? esc(tea.note) : ""}</p>` : ""}
       <p class="note-gen">Sources for the values above: quantity ${refs(tea.src.qty)} · temperature ${refs(tea.src.temp)} · time ${refs(tea.src.time)}</p>
 
+      ${tea.ing ? `
+      <section class="block">
+        <h2>Ingredients</h2>
+        <p>${esc(tea.ing.text)}</p>
+        <p class="map-note">As listed on the blender's <a href="${esc(tea.ing.url)}" target="_blank" rel="noopener">product page</a>.</p>
+      </section>` : ""}
+
+      ${(tea.origin || []).length ? `
       <section class="block">
         <h2>Origin</h2>
-        <p>${esc(tea.region)}</p>
+        ${tea.region ? `<p>${esc(tea.region)}</p>` : ""}
         <div class="map" id="map"></div>
-        <p class="map-note">Approximate location of the producing area${(tea.origin || []).length > 1 ? "s" : ""}. Origin sources ${refs(tea.src.origin)}</p>
-      </section>
+        <p class="map-note">${tea.listed
+          ? "Approximate: the region named by the tea's name."
+          : `Approximate location of the producing area${tea.origin.length > 1 ? "s" : ""}. Origin sources ${refs(tea.src.origin)}`}</p>
+      </section>` : ""}
 
+      ${tea.desc ? `
       <section class="block">
         <h2>About</h2>
         <p>${esc(tea.desc)}</p>
-      </section>
+      </section>` : ""}
+
+      ${(tea.names || []).length ? `
+      <section class="block">
+        <details class="names"><summary>Also sold as (${tea.names.length})</summary>
+          <p>${esc(tea.names.join(" · "))}</p></details>
+      </section>` : ""}
 
       ${tea.alts && tea.alts.length ? `
       <section class="block">
@@ -392,7 +440,7 @@
 
     if (tea.brew.s) setupTimer(tea);
 
-    const m = baseMap(app.querySelector("#map"), { zoomControl: true });
+    const m = (tea.origin || []).length ? baseMap(app.querySelector("#map"), { zoomControl: true }) : null;
     if (m) {
       const col = TYPE_COLOR();
       const pts = (tea.origin || []).map((o) => {
@@ -402,7 +450,7 @@
         return [o.lat, o.lng];
       });
       if (pts.length > 1) m.fitBounds(pts, { padding: [40, 40], maxZoom: 7 });
-      else if (pts.length) m.setView(pts[0], 7);
+      else if (pts.length) m.setView(pts[0], tea.listed ? 5 : 7);
     }
   }
 
@@ -474,6 +522,33 @@
     toastEl.textContent = msg; toastEl.classList.add("show");
     clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove("show"), 1600);
   }
+
+  // ---------- Install as an app (PWA) ----------
+  if ("serviceWorker" in navigator && location.protocol !== "file:") {
+    navigator.serviceWorker.register("sw.js").catch(() => {});
+  }
+  const installRow = document.getElementById("installRow");
+  const installBtn = document.getElementById("installBtn");
+  const installHint = document.getElementById("installHint");
+  const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  let deferredInstall = null;
+  if (!standalone && ios) {
+    installRow.hidden = false; installBtn.hidden = true;
+    installHint.textContent = "To install: tap Share, then “Add to Home Screen”.";
+  }
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault(); deferredInstall = e;
+    installRow.hidden = false; installBtn.hidden = false;
+    installHint.textContent = "Opens full screen and works offline.";
+  });
+  installBtn.addEventListener("click", async () => {
+    if (!deferredInstall) return;
+    deferredInstall.prompt();
+    await deferredInstall.userChoice.catch(() => {});
+    deferredInstall = null; installRow.hidden = true;
+  });
+  window.addEventListener("appinstalled", () => { installRow.hidden = true; toast("Installed"); });
 
   route();
 })();

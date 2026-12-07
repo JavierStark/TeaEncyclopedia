@@ -112,7 +112,6 @@ svg { display: block; }
 .tea .k { display: flex; gap: 14px; margin-top: 8px; font-size: .9rem; font-variant-numeric: tabular-nums; flex-wrap: wrap; }
 .tea .k span { display: inline-flex; align-items: center; gap: 5px; }
 .tea .k svg { width: 15px; height: 15px; stroke: var(--ink-3); fill: none; stroke-width: 1.8; stroke-linecap: round; }
-.featured-tag { font-size: .68rem; text-transform: uppercase; letter-spacing: .08em; color: var(--gold); font-weight: 700; margin-left: 4px; }
 
 .star {
   width: 44px; height: 44px; border: 0; background: none; cursor: pointer; display: grid; place-items: center; border-radius: 50%;
@@ -221,3 +220,9 @@ dialog h2 { margin: 0 0 12px; }
   .map { height: 320px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+.setting.install .btn { width: 100%; }
+.setting.install .fine { margin: 6px 0 0; }
+.btn.more { display: block; margin: 14px auto 4px; }
+details.names summary { cursor: pointer; color: var(--ink-2); font-size: .9rem; }
+details.names p { font-size: .85rem; color: var(--ink-2); line-height: 1.5; }

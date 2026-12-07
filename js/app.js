@@ -1,7 +1,7 @@
 (function () {
   "use strict";
 
-  const { SOURCES, T, GUIDE } = window.TEA_DATA;
+  const { SOURCES, T, GUIDE, GRADES } = window.TEA_DATA;
   const CAT = window.TEA_CATALOG || { aliases: {}, entries: [] };
 
   // Curated teas (js/teas.js) plus the wider list (js/catalog.js). A catalogue entry has no curated
@@ -136,6 +136,9 @@
     const [page, id] = h.split("/");
     if (page === "tea" && BY_ID[decodeURIComponent(id)]) {
       renderDetail(BY_ID[decodeURIComponent(id)]);
+      window.scrollTo(0, 0);
+    } else if (page === "grades") {
+      renderGrades(GRADES.codes[id] ? id : "FTGFOP");
       window.scrollTo(0, 0);
     } else {
       renderHome();
@@ -298,8 +301,120 @@
     else m.setView([20, 60], 2);
   }
 
+  // ---------- Grade letters (OP, FOP, TGFOP1 ...) ----------
+  // Finds grade codes in a tea's names: "FTGFOP1", "F.T.G.F.O.P.", "FBOPF EXS", "FF" ...
+  function findGrades(tea) {
+    const out = [], seen = new Set();
+    for (const raw of [tea.name, ...(tea.aka || []), ...(tea.names || [])]) {
+      const s = String(raw)
+        .replace(/\b(?:[A-Za-z]\.){2,}[A-Za-z]?\.?/g, (m) => m.replace(/\./g, "")) // F.T.G.F.O.P. -> FTGFOP
+        .replace(/\b([A-Za-z]{2,}OPF?)[\s-]+(1|EXS)\b/g, "$1$2");                     // TGFOP 1 -> TGFOP1
+      for (const tok of s.split(/[^A-Za-z0-9]+/)) {
+        if (tok.length < 2) continue;
+        const up = tok.toUpperCase();
+        let base = up, exs = false, one = false;
+        const mx = base.match(/^(.+?)(?:EXSPL|EXSP|EXS)$/);
+        if (mx) { base = mx[1]; exs = true; }
+        if (/^.+1$/.test(base) && GRADES.codes[base.slice(0, -1)]) { base = base.slice(0, -1); one = true; }
+        const c = GRADES.codes[base];
+        if (!c) continue;
+        // Short codes only count in capitals ("OP", "FF"); long ones in any case ("tgfop1")
+        if (tok !== up && (c.harvest || up.length < 4)) continue;
+        const label = base + (one ? "1" : "") + (exs ? " EXS" : "");
+        if (seen.has(label)) continue;
+        seen.add(label);
+        out.push({ code: base, one, exs, label });
+      }
+    }
+    return out.sort((a, b) => !!GRADES.codes[a.code].harvest - !!GRADES.codes[b.code].harvest).slice(0, 4);
+  }
+  const gradeKeys = (g) => [...GRADES.codes[g.code].parts, ...(g.one ? ["one"] : []), ...(g.exs ? ["EXS"] : [])];
+  const gradeSrcIds = (g) => [...GRADES.codes[g.code].src, ...gradeKeys(g).flatMap((k) => GRADES.letters[k].src)];
+
+  let gradeRefs = () => ""; // set by the page that shows grade cards, so refs use its source numbers
+  const codeInfo = (code) => `${esc(GRADES.codes[code].text)}${gradeRefs(GRADES.codes[code].src)}`;
+  const letterInfo = (k) => {
+    const L = GRADES.letters[k];
+    return `<b>${esc(L.l)} · ${esc(L.word)}.</b> ${esc(L.text)}${gradeRefs(L.src)}`;
+  };
+  function gradeCard(g) {
+    const c = GRADES.codes[g.code];
+    const tiles = gradeKeys(g).map((k) => {
+      const L = GRADES.letters[k], sfx = k === "one" || k === "EXS";
+      return `<button type="button" class="tile${sfx ? " sfx" : ""}" data-l="${k}" aria-pressed="false" aria-label="${esc(L.l)}: ${esc(L.word)}"><b>${esc(L.l)}</b><i>${esc(L.word)}</i></button>`;
+    }).join("");
+    const words = c.parts.map((k) => GRADES.letters[k].word).join(" ") + (g.one ? ", first grade" : "") + (g.exs ? ", extra special" : "");
+    return `
+      <div class="grade" data-code="${g.code}">
+        <div class="g-head"><span class="g-code">${esc(g.label)}</span><span class="g-words">${esc(words)}</span></div>
+        <div class="tiles" role="group" aria-label="Letters of ${esc(g.label)}">${tiles}</div>
+        <p class="g-info" aria-live="polite">${codeInfo(g.code)}</p>
+      </div>`;
+  }
+  // Tapping a letter explains it; tapping it again goes back to the whole code
+  app.addEventListener("click", (e) => {
+    const tile = e.target.closest(".grade .tile");
+    if (!tile) return;
+    const card = tile.closest(".grade"), on = tile.getAttribute("aria-pressed") !== "true";
+    card.querySelectorAll(".tile").forEach((b) => b.setAttribute("aria-pressed", "false"));
+    tile.setAttribute("aria-pressed", String(on));
+    card.querySelector(".g-info").innerHTML = on ? letterInfo(tile.dataset.l) : codeInfo(card.dataset.code);
+  });
+
+  function renderGrades(sel) {
+    const order = [];
+    const add = (id) => { if (SOURCES[id] && !order.includes(id)) order.push(id); };
+    GRADES.note.src.forEach(add);
+    Object.values(GRADES.codes).forEach((c) => c.src.forEach(add));
+    Object.values(GRADES.letters).forEach((l) => l.src.forEach(add));
+    const num = Object.fromEntries(order.map((id, i) => [id, i + 1]));
+    gradeRefs = (ids) => ids.map((id) => num[id]).filter(Boolean).sort((a, b) => a - b).map((n) => `<a href="#src-${n}" class="ref">[${n}]</a>`).join("");
+    const ladderOf = (code) => GRADES.ladders.findIndex((l) => l.codes.includes(code));
+
+    app.innerHTML = `
+      <a class="back" href="#/">${ICON.back} All teas</a>
+      <div class="d-head"><div>
+        <div class="no">Glossary</div>
+        <h1>Tea grade letters</h1>
+        <p class="d-aka">The orthodox leaf grades of the British tea trade, still printed on black teas from India, Sri Lanka and Nepal.</p>
+      </div></div>
+      <p class="note-gen">${esc(GRADES.note.text)}${gradeRefs(GRADES.note.src)} Tap a grade, then tap its letters.</p>
+      ${GRADES.ladders.map((l, i) => `
+      <section class="block">
+        <h2>${esc(l.title)}</h2>
+        <div class="ladder">${l.codes.map((c) => `<button type="button" class="lchip" data-code="${c}" aria-pressed="${c === sel}">${c}</button>`).join("")}</div>
+        <div class="lslot" data-i="${i}"></div>
+      </section>`).join("")}
+      <section class="block">
+        <h2>Every letter</h2>
+        <p class="map-note">The same letter can mean different things depending on where it sits: F is Finest at the start of FTGFOP, Flowery before OP, and Fannings at the end of BOPF.</p>
+        <dl class="letters">${Object.entries(GRADES.letters).map(([, L]) => `
+          <div><dt><b>${esc(L.l)}</b> ${esc(L.word)}</dt><dd>${esc(L.text)}${gradeRefs(L.src)}</dd></div>`).join("")}
+        </dl>
+      </section>
+      <section class="block">
+        <h2>Sources</h2>
+        <ol class="sources">${order.map((id) => `
+          <li id="src-${num[id]}"><span class="kind ${SOURCES[id].kind}">${KIND_LABEL[SOURCES[id].kind]}</span>[${num[id]}]
+            <a href="${esc(SOURCES[id].url)}" target="_blank" rel="noopener">${esc(SOURCES[id].name)}</a></li>`).join("")}
+        </ol>
+      </section>
+      ${footer()}`;
+
+    const show = (code, scroll) => {
+      app.querySelectorAll(".lchip").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.code === code)));
+      app.querySelectorAll(".lslot").forEach((s) => (s.innerHTML = ""));
+      const slot = app.querySelector(`.lslot[data-i="${ladderOf(code)}"]`);
+      slot.innerHTML = gradeCard({ code, one: false, exs: false, label: code });
+      history.replaceState(null, "", `#/grades/${code}`);
+      if (scroll) slot.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    };
+    app.querySelectorAll(".lchip").forEach((b) => b.addEventListener("click", () => show(b.dataset.code, true)));
+    show(sel, false);
+  }
+
   // ---------- Detail ----------
-  function sourceUsage(tea) {
+  function sourceUsage(tea, grades = []) {
     const order = [], used = {};
     const add = (id, what) => {
       if (!SOURCES[id]) return;
@@ -308,14 +423,17 @@
     };
     ["qty", "temp", "time", "origin"].forEach((f) => (tea.src[f] || []).forEach((id) => add(id, FIELD_LABEL[f])));
     (tea.alts || []).forEach((a) => add(a.src, "other values"));
+    grades.forEach((g) => gradeSrcIds(g).forEach((id) => add(id, "grade letters")));
     return order.map((id, i) => ({ id, n: i + 1, s: SOURCES[id], what: [...used[id]] }));
   }
 
   function renderDetail(tea) {
     const fav = isFav(tea.id);
-    const usage = sourceUsage(tea);
+    const grades = findGrades(tea);
+    const usage = sourceUsage(tea, grades);
     const num = Object.fromEntries(usage.map((u) => [u.id, u.n]));
-    const refs = (ids) => (ids || []).map((id) => num[id]).filter(Boolean).map((n) => `<a href="#src-${n}" class="ref">[${n}]</a>`).join("");
+    const refs = (ids) => (ids || []).map((id) => num[id]).filter(Boolean).sort((a, b) => a - b).map((n) => `<a href="#src-${n}" class="ref">[${n}]</a>`).join("");
+    gradeRefs = refs;
     const gen = new Set(tea.general || []);
 
     app.innerHTML = `
@@ -352,6 +470,7 @@
         <div class="ctrls">
           <button type="button" id="tMinus" aria-label="15 seconds less">−15s</button>
           <button type="button" id="tPlus" aria-label="15 seconds more">+15s</button>
+          <button type="button" id="tReset" class="reset" aria-label="Reset timer" title="Reset">↺</button>
           <button type="button" class="go" id="tGo">Start</button>
         </div>
       </div>` : ""}
@@ -378,6 +497,13 @@
         <p class="map-note">${tea.listed
           ? "Approximate: the region named by the tea's name."
           : `Approximate location of the producing area${tea.origin.length > 1 ? "s" : ""}. Origin sources ${refs(tea.src.origin)}`}</p>
+      </section>` : ""}
+
+      ${grades.length ? `
+      <section class="block">
+        <h2>Grade letters</h2>
+        <p class="map-note">From the tea's names. Tap a letter to see what it means, or see <a href="#/grades/${grades[0].code}">all grade letters</a>.</p>
+        ${grades.map(gradeCard).join("")}
       </section>` : ""}
 
       ${tea.desc ? `
@@ -482,6 +608,10 @@
     const adj = (d) => { if (timer.running) return; timer.total = Math.max(5, timer.total + d); timer.left = timer.total; el.classList.remove("done"); show(); go.textContent = "Start"; };
     app.querySelector("#tMinus").addEventListener("click", () => adj(-15));
     app.querySelector("#tPlus").addEventListener("click", () => adj(15));
+    app.querySelector("#tReset").addEventListener("click", () => {
+      clearInterval(timer.int); timer.running = false;
+      timer.left = timer.total; el.classList.remove("done"); show(); go.textContent = "Start";
+    });
     show();
   }
   function ding() {
@@ -504,6 +634,7 @@
     return `
       <footer class="foot">
         <p><b>About the data.</b> Brewing values come from official and regional tea bodies, tea producers and industry associations wherever possible; every tea lists its sources, and values marked <b>*</b> are general guidance for the tea's category. Treat them as starting points and adjust to taste.</p>
+        <p><a href="#/grades">Grade letters explained</a>: what OP, FOP, TGFOP1 and the rest mean.</p>
         <p>Your saved teas and unit settings are stored only on this device.</p>
       </footer>`;
   }

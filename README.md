@@ -9,8 +9,9 @@ A mobile-first web page with the three numbers you need to brew a tea (**leaf qu
 - Search by name, alias (Japanese, Chinese and Spanish names included), type, country or region
 - Filter by tea type, or show only your saved teas
 - Quantity in **grams or teaspoons**, temperature in **°C or °F**, scaled to your cup size
-- Steeping timer with sound and vibration
+- Steeping timer with sound, vibration and a reset button
 - Origin map for every tea (Leaflet with OpenStreetMap tiles) and a world map of all teas
+- **Grade letters** (OP, FOP, TGFOP1, FBOPF EXS ...): teas whose names carry them show each letter as a tile you can tap for its meaning, plus a glossary page
 - **Quick access**: star teas to keep them at the top; the list is saved on your device (localStorage)
 - Every value cites its sources, each labelled by kind: Official, Producer, Industry body or Reference
 - About 640 teas: a curated core with tea-specific sources, plus the wider range of pure teas and flavoured blends sold by tea shops (search also matches their product names)

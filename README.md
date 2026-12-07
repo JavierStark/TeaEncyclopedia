@@ -40,6 +40,7 @@ js/app.js       search, units, maps, timer, favourites
 sw.js           offline cache (service worker)
 manifest.webmanifest, icons/   install as an app
 tools/build_catalog.py         builds js/catalog.js from shop product lists
+tools/stamp.py                 stamps CSS/JS links in index.html with a content hash
 ```
 
-It is a static site with no build step: serve the folder (the offline cache needs http, not `file://`). `js/catalog.js` is regenerated with `python tools/build_catalog.py <raw-data-dir>` when the shop lists are refreshed.
+It is a static site with no build step: serve the folder (the offline cache needs http, not `file://`). `js/catalog.js` is regenerated with `python tools/build_catalog.py <raw-data-dir>` when the shop lists are refreshed. Run `python tools/stamp.py` before committing changes to `css/` or `js/`, so browsers and the CDN fetch the new files instead of cached ones.

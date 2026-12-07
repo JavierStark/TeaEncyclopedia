@@ -1,7 +1,7 @@
 /* Service worker: makes the site installable and usable offline.
    App files: network first (updates show at once), cache as the offline fallback.
    Leaflet and web fonts: cache first. Map tiles are not cached (OSM tile policy). */
-const CACHE = 'teaenc-v3';
+const CACHE = 'teaenc-v4';
 const SHELL = [
   './', 'index.html', 'css/style.css', 'js/teas.js', 'js/catalog.js', 'js/app.js',
   'manifest.webmanifest', 'icons/icon-192.png', 'icons/favicon-32.png',

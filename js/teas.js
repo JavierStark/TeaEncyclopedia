@@ -77,6 +77,8 @@ window.TEA_DATA = (function () {
     w_lapsang: { name: "Wikipedia — Lapsang souchong", url: "https://en.wikipedia.org/wiki/Lapsang_souchong", kind: "reference" },
     w_puer: { name: "Wikipedia — Pu'er tea", url: "https://en.wikipedia.org/wiki/Pu%27er_tea", kind: "reference" },
     tiaInf: { name: "UK Tea & Infusions Association — About infusions (rooibos is brewed like black tea)", url: "https://tea.co.uk/about/infusions", kind: "industry" },
+    w_grading: { name: "Wikipedia — Tea leaf grading", url: "https://en.wikipedia.org/wiki/Tea_leaf_grading", kind: "reference" },
+    twGrade: { name: "Twinings (UK tea blender) — Tea grading", url: "https://twinings.co.uk/blogs/news/tea-grading", kind: "producer" },
     tiaFaq: { name: "UK Tea & Infusions Association — FAQs about infusions (use freshly boiled water)", url: "https://tea.co.uk/faqs-about-infusions", kind: "industry" },
   };
 
@@ -107,6 +109,60 @@ window.TEA_DATA = (function () {
       src: { qty: ["dilmah"], temp: ["w_puer"], time: ["w_puer"] } },
     rooibos: { label: "rooibos / honeybush", brew: { g: 2.5, ml: 220, gTsp: 2.5, t: [100, 100], s: [180, 300] },
       src: { qty: ["tiaInf", "tia"], temp: ["tiaFaq"], time: ["tiaInf", "tia"] } },
+  };
+
+  // Leaf grade letters (the orthodox "Orange Pekoe" system used for Indian, Sri Lankan and other black teas).
+  // `parts` spell a code letter by letter; each part key is explained in `letters`.
+  const GRADES = {
+    note: { text: "Grade letters describe the size and look of the leaf (whole or broken, how many tips), not its flavour; quality is judged by tasting.", src: ["twGrade", "pct"] },
+    letters: {
+      S: { l: "S", word: "Special", text: "Only the very best leaves of the FTGFOP grade.", src: ["w_grading"] },
+      Fi: { l: "F", word: "Finest", text: "The finest quality among the tippy, golden, flowery grades.", src: ["w_grading"] },
+      T: { l: "T", word: "Tippy", text: "An abundance of tips: the unopened buds of the shoot.", src: ["w_grading"] },
+      G: { l: "G", word: "Golden", text: "Very young buds picked early in the season, usually golden in colour.", src: ["w_grading", "pct"] },
+      F: { l: "F", word: "Flowery", text: "Large leaves with plenty of tips.", src: ["w_grading", "pct"] },
+      B: { l: "B", word: "Broken", text: "The leaf is broken into smaller pieces, which brew faster and stronger than whole leaf.", src: ["w_grading", "twGrade", "pct"] },
+      O: { l: "O", word: "Orange", text: "Not an orange flavour. Where the word comes from is unclear: perhaps the Dutch House of Orange-Nassau, perhaps the coppery colour of the leaf.", src: ["w_grading", "pct"] },
+      P: { l: "P", word: "Pekoe", text: "The bud and the youngest leaves. The word probably comes from the Amoy (Xiamen) Chinese name for the white down on young buds.", src: ["w_grading", "pct"] },
+      Fa: { l: "F", word: "Fannings", text: "Small particles left after the larger grades have been sifted out; used mostly in tea bags.", src: ["w_grading", "twGrade", "pct"] },
+      D: { l: "D", word: "Dust", text: "The finest particles, which infuse very quickly.", src: ["w_grading", "pct"] },
+      Cr: { l: "C", word: "Crush", text: "CTC (crush, tear, curl) is a machine process that cuts the leaf into small, even pellets, mainly for tea bags. CTC teas have their own grade scale.", src: ["w_grading", "twGrade"] },
+      Te: { l: "T", word: "Tear", text: "CTC (crush, tear, curl) is a machine process that cuts the leaf into small, even pellets, mainly for tea bags.", src: ["w_grading", "twGrade"] },
+      Cu: { l: "C", word: "Curl", text: "CTC (crush, tear, curl) is a machine process that cuts the leaf into small, even pellets, mainly for tea bags.", src: ["w_grading", "twGrade"] },
+      one: { l: "1", word: "First grade", text: "Only the best leaves within that grade (for example FTGFOP1 within FTGFOP).", src: ["w_grading"] },
+      EXS: { l: "EXS", word: "Extra special", text: "A further mark of the best lots within a grade, as in FBOPF EXS.", src: ["w_grading", "pct"] },
+      Fst: { l: "F", word: "First", text: "First flush: the first picking of spring, light and flowery.", src: ["w_darj"] },
+      Snd: { l: "S", word: "Second", text: "Second flush: the early-summer picking, fuller-bodied.", src: ["w_darj"] },
+      Aut: { l: "A", word: "Autumn", text: "Autumn flush: the last picking after the monsoon.", src: ["w_darj"] },
+      Fl: { l: "F", word: "Flush", text: "A flush is a picking season: a wave of new shoots harvested together. The highest grades come from new flushes.", src: ["w_grading", "w_darj"] },
+    },
+    codes: {
+      OP: { parts: ["O", "P"], text: "Long, wiry whole leaves without tips: the basic whole-leaf grade.", src: ["w_grading", "pct"] },
+      FOP: { parts: ["F", "O", "P"], text: "Long leaf with a few tips.", src: ["w_grading"] },
+      GFOP: { parts: ["G", "F", "O", "P"], text: "More tips than FOP.", src: ["w_grading"] },
+      TGFOP: { parts: ["T", "G", "F", "O", "P"], text: "The highest share of tips; the main grade in Darjeeling, Assam and Nepal.", src: ["w_grading"] },
+      FTGFOP: { parts: ["Fi", "T", "G", "F", "O", "P"], text: "The highest-quality grade.", src: ["w_grading"] },
+      SFTGFOP: { parts: ["S", "Fi", "T", "G", "F", "O", "P"], text: "Only the very best leaves of the FTGFOP grade.", src: ["w_grading"] },
+      BOP: { parts: ["B", "O", "P"], text: "The main broken-leaf grade.", src: ["w_grading", "pct"] },
+      FBOP: { parts: ["F", "B", "O", "P"], text: "Coarser broken leaf with some tips.", src: ["w_grading", "pct"] },
+      GFBOP: { parts: ["G", "F", "B", "O", "P"], text: "Broken leaf with golden tips.", src: ["w_grading"] },
+      TGFBOP: { parts: ["T", "G", "F", "B", "O", "P"], text: "Broken leaf with many golden tips.", src: ["w_grading"] },
+      BOPF: { parts: ["B", "O", "P", "Fa"], text: "Small, even black particles without tips; ideal for tea bags.", src: ["pct", "w_grading"] },
+      FBOPF: { parts: ["F", "B", "O", "P", "Fa"], text: "Broken leaf with a high share of tips, from Sri Lanka's low country. Sources disagree on the last F: the Sri Lanka Tea Board reads it as Fannings, Wikipedia as Flowery (and the first F as Finest).", src: ["pct", "w_grading"] },
+      BP: { parts: ["B", "P"], text: "Broken Pekoe.", src: ["w_grading"] },
+      PF: { parts: ["P", "Fa"], text: "Pekoe Fannings: small particles.", src: ["w_grading"] },
+      PD: { parts: ["P", "D"], text: "Pekoe Dust: very fine particles, mainly produced in India.", src: ["w_grading"] },
+      CTC: { parts: ["Cr", "Te", "Cu"], text: "Machine-processed leaf (crush, tear, curl), cut into small even pellets, mainly for tea bags.", src: ["w_grading", "twGrade"] },
+      FF: { parts: ["Fst", "Fl"], harvest: true, text: "First flush: the first picking of spring, light and flowery.", src: ["w_darj"] },
+      SF: { parts: ["Snd", "Fl"], harvest: true, text: "Second flush: the early-summer picking, fuller-bodied.", src: ["w_darj"] },
+      AF: { parts: ["Aut", "Fl"], harvest: true, text: "Autumn flush: the last picking after the monsoon.", src: ["w_darj"] },
+    },
+    ladders: [
+      { title: "Whole leaf, from basic to finest", codes: ["OP", "FOP", "GFOP", "TGFOP", "FTGFOP", "SFTGFOP"] },
+      { title: "Broken leaf", codes: ["BOP", "FBOP", "GFBOP", "TGFBOP", "BP"] },
+      { title: "Small particles, mostly for tea bags", codes: ["BOPF", "FBOPF", "PF", "PD", "CTC"] },
+      { title: "Harvest (not a grade)", codes: ["FF", "SF", "AF"] },
+    ],
   };
 
   const T = [
@@ -646,5 +702,5 @@ window.TEA_DATA = (function () {
     },
   ];
 
-  return { SOURCES, T, GEN, GUIDE };
+  return { SOURCES, T, GEN, GUIDE, GRADES };
 })();

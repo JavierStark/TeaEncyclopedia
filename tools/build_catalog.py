@@ -254,7 +254,7 @@ CANON = [
     ("nepal-jun-chiyabari", r"chiyabari", "black"),
     ("irish-breakfast", r"\b(irish|irlandes)\b", "black"),
     ("english-breakfast", r"\b(english breakfast|london breakfast|desayuno ingles|british blend|escoces)\b", "black"),
-    ("earl-grey", r"^(earl grey|lord grey|lord of grey)( (special|superior|classic|delux|deluxe|royal|supreme))?$", "black"),
+    ("earl-grey", r"^(rare )?(earl grey|lord grey|lord of grey)( (special|superior|classic|delux|deluxe|royal|supreme))?( tea)?$", "black"),
     ("masala-chai", r"^(masala chai|chai|chai latte|chai nepali|goa chai|spicy masala chai)$", "black"),
     ("rooibos", r"^(rooibos|redbush|red bush|south african( wild)? rooibos)$", "herbal"),
     ("green-rooibos", r"^(green rooibos|rooibos verde)$", "herbal"),
@@ -303,11 +303,13 @@ def flavour_key(name, typ):
 GRADE_CODE = re.compile(r"(?<![\w.])(?:(?:[A-Z]\.){2,}[A-Z]?\.?|(?:S?F?T?G?F?B?OPF?|BOPF|BP|PF|PD|NOP|F?TGFP)1?(?:\s*EX\.?\s?SP?L?\.?)?)(?![\w.])")
 
 
-def standard_name(name, shop, typ, flav, grades=False):
+# English names for blends that only have Spanish shop titles (the app is in English; shop titles stay search-only)
+NAMES_EN = {k: v for k, v in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "names_en.json"), encoding="utf-8")).items() if not k.startswith("_")}
+
+
+def standard_name(name, shop, typ, flav):
     """A clean, standard display name: no shop prefixes, packaging, sizes, certification words or leaf grades."""
-    n = nice_name(name, shop)
-    if not grades:
-        n = GRADE_CODE.sub(" ", n)
+    n = GRADE_CODE.sub(" ", nice_name(name, shop))
     mixed = re.match(r"^T[ée]\s+Blanco\s+y\s+Verde\s+", n, flags=re.I)
     if mixed:  # white and green tea together
         n, typ = n[mixed.end():], "whitegreen"
@@ -459,8 +461,8 @@ def main():
         first = rs[0]
         typ = first["type"]
         flav = any(x["flav"] for x in rs)
-        name = standard_name(first["name"], first["shop"], typ, flav)
-        old_name = standard_name(first["name"], first["shop"], typ, flav, grades=True)
+        es_name = standard_name(first["name"], first["shop"], typ, flav)
+        name = NAMES_EN.get(es_name, es_name)
         place = None
         for x in rs:
             place = find_place(x["name"]) or place
@@ -474,12 +476,15 @@ def main():
             eid = f"{base}-{i}"; i += 1
         used_ids.add(eid)
         e = OrderedDict(id=eid, name=name, type=typ, kind="blend" if flav else "pure", guide=guide_for(name, typ, place))
-        was = re.sub(r"[^a-z0-9]+", "-", norm(old_name)).strip("-")[:60]
-        if was != eid and was not in used_ids: e["was"] = was  # id before grade codes left the name (keeps saved teas)
         aka = sorted(set(nice_name(x["name"], x["shop"]) for x in rs) - {name})
+        twin = next((o for o in entries if o["type"] == typ and o["name"].lower() == name.lower()), None)
+        if twin:  # same tea under another product title (e.g. loose leaf and tea bags): one entry
+            twin["aka"] = sorted(set(twin.get("aka", [])) | set(aka))
+            if flav: twin["kind"] = "blend"
+            if place and "place" not in twin: twin["place"] = place
+            continue
         if aka: e["aka"] = aka
         if place: e["place"] = place
-        if ing: e["ing"] = dict(text=ing[0][:400], url=ing[2])
         entries.append(e)
 
     curated = set(re.findall(r'\bid: "([a-z0-9-]+)"', open(os.path.join(ROOT, "js", "teas.js"), encoding="utf-8").read()))

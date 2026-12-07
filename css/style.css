@@ -216,8 +216,6 @@ select.cup { border: 1px solid var(--rule); background: transparent; border-radi
 .kind.industry { color: #2e6b62; }
 .kind.reference { color: var(--ink-3); }
 .used { display: block; font-size: .8rem; color: var(--ink-2); font-style: italic; margin-top: 2px; }
-details.names summary { cursor: pointer; color: var(--ink-2); font-size: .9rem; font-style: italic; }
-details.names p { font-size: .86rem; color: var(--ink-2); line-height: 1.55; }
 
 /* Grade letters: each letter of a code (FTGFOP1) is a tile, like type set in a chase */
 .grade { border: 1px solid var(--rule); outline: 1px solid var(--rule); outline-offset: 3px; margin: 14px 4px 12px; padding: 10px 10px 4px; background: var(--paper-2); }
@@ -290,3 +288,9 @@ dialog h2 { margin: 0 0 12px; font-size: 1.5rem; }
   .map { height: 320px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* A source jumped to from a [n] reference */
+.sources li.flash { animation: srcflash 1.6s ease-out; }
+@keyframes srcflash { 0%, 30% { background: #ead9b0; } 100% { background: transparent; } }
+.end-note { margin-top: 14px; }
+.end-note + .end-note { margin-top: 4px; }

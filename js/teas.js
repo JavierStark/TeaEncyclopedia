@@ -181,7 +181,7 @@ window.TEA_DATA = (function () {
     // ======================= JAPAN =======================
     {
       id: "hojicha-kagoshima",
-      name: "Kagoshima Hojicha", aka: ["Hojicha (Kagoshima)", "Hōjicha", "ほうじ茶", "Houjicha", "roasted green tea", "té verde tostado"],
+      name: "Kagoshima Hojicha", q: ["té verde tostado"], aka: ["Hōjicha", "ほうじ茶", "Houjicha", "roasted green tea"],
       type: "green", country: "Japan", region: "Kagoshima — Minamikyūshū (Chiran), Kirishima",
       origin: [{ name: "Minamikyūshū (Chiran)", lat: 31.38, lng: 130.44 }, { name: "Kirishima", lat: 31.74, lng: 130.76 }],
       desc: "Bancha or lower-grade sencha roasted until the leaf turns reddish-brown. The roast removes most bitterness and gives a toasty, sweet, low-astringency cup. Kagoshima is one of Japan's two largest tea prefectures; Minamikyūshū (home of the Chiran brand) alone produces almost half of its tea.",
@@ -195,7 +195,7 @@ window.TEA_DATA = (function () {
     },
     {
       id: "sencha-kagoshima",
-      name: "Kagoshima Sencha (Satsuma)", aka: ["Sencha", "煎茶", "Satsuma sencha", "Chiran-cha", "知覧茶", "té verde japonés"],
+      name: "Kagoshima Sencha (Satsuma)", q: ["té verde japonés"], aka: ["煎茶", "Chiran-cha", "知覧茶"],
       type: "green", country: "Japan", region: "Kagoshima — Minamikyūshū, Shibushi, Kirishima",
       origin: [{ name: "Minamikyūshū (Chiran)", lat: 31.38, lng: 130.44 }, { name: "Shibushi", lat: 31.48, lng: 131.1 }, { name: "Kirishima", lat: 31.74, lng: 130.76 }],
       desc: "Steamed, rolled Japanese green tea — the everyday tea of Japan. Kagoshima's mild climate gives the earliest harvests in mainland Japan; Minamikyūshū, Shibushi and Kirishima are its top three producing areas.",
@@ -210,7 +210,7 @@ window.TEA_DATA = (function () {
     },
     {
       id: "fukamushi-sencha",
-      name: "Fukamushi Sencha (Deep-steamed)", aka: ["Fukamushicha", "深蒸し茶", "deep steamed sencha", "Yame sencha", "八女茶"],
+      name: "Fukamushi Sencha (Deep-steamed)", aka: ["Fukamushicha", "深蒸し茶", "Yame sencha", "八女茶"],
       type: "green", country: "Japan", region: "Kagoshima (Chiran) · Fukuoka (Yame)",
       origin: [{ name: "Minamikyūshū (Chiran)", lat: 31.38, lng: 130.44 }, { name: "Yame", lat: 33.21194, lng: 130.55778 }],
       desc: "Sencha steamed two to three times longer than usual. The leaf breaks into finer particles, giving a deep green, rich, less astringent cup that brews quickly. It is the main tea style of Yame (Fukuoka) and is widely made in Kagoshima.",
@@ -223,7 +223,7 @@ window.TEA_DATA = (function () {
     },
     {
       id: "gyokuro",
-      name: "Gyokuro", aka: ["玉露", "jade dew", "shaded green tea", "té verde de sombra"],
+      name: "Gyokuro", q: ["té verde de sombra"], aka: ["玉露", "jade dew", "shaded green tea"],
       type: "green", country: "Japan", region: "Fukuoka (Yame) · Kyoto (Uji) · Kagoshima",
       origin: [{ name: "Yame", lat: 33.21194, lng: 130.55778 }, { name: "Uji", lat: 34.884, lng: 135.8 }],
       desc: "Japan's most prized leaf tea. The bushes are shaded for about three weeks before picking, which raises the amino acids (umami) and lowers bitterness. Brewed with a lot of leaf, little water and low temperatures. Yame produces the largest share of Japan's gyokuro, and Uji is its historic home.",
@@ -239,7 +239,7 @@ window.TEA_DATA = (function () {
     },
     {
       id: "matcha",
-      name: "Matcha (Usucha)", aka: ["抹茶", "薄茶", "usucha", "thin matcha", "powdered green tea", "té matcha"],
+      name: "Matcha (Usucha)", q: ["té matcha"], aka: ["抹茶", "薄茶", "thin matcha", "powdered green tea"],
       type: "green", country: "Japan", region: "Kyoto (Uji)",
       origin: [{ name: "Uji", lat: 34.884, lng: 135.8 }],
       desc: "Shade-grown tencha leaf stone-ground to a fine powder and whisked into the water, so the whole leaf is drunk. Usucha is the thin, frothy everyday preparation; koicha is the thick ceremonial version.",
@@ -252,7 +252,7 @@ window.TEA_DATA = (function () {
     },
     {
       id: "bancha",
-      name: "Bancha", aka: ["番茶", "late harvest sencha", "té bancha"],
+      name: "Bancha", q: ["té bancha"], aka: ["番茶", "late harvest sencha"],
       type: "green", country: "Japan", region: "Kagoshima",
       origin: [{ name: "Kagoshima Prefecture", lat: 31.56, lng: 130.56 }],
       desc: "Late-harvest sencha made from larger, more mature leaves. Lighter in caffeine and umami, and brewed hot and quick. Bancha is also the base for hojicha and genmaicha.",
@@ -275,7 +275,7 @@ window.TEA_DATA = (function () {
     },
     {
       id: "genmaicha",
-      name: "Genmaicha", aka: ["玄米茶", "brown rice tea", "popcorn tea", "té con arroz tostado"],
+      name: "Genmaicha", q: ["té con arroz tostado"], aka: ["玄米茶", "brown rice tea", "popcorn tea"],
       type: "green", country: "Japan", region: "Made throughout Japan (shown: Kagoshima)",
       origin: [{ name: "Kagoshima Prefecture", lat: 31.56, lng: 130.56 }],
       desc: "Bancha (or sencha) blended with roasted rice, some of which pops during roasting. Toasty, savoury and gentle.",
@@ -301,8 +301,8 @@ window.TEA_DATA = (function () {
     // ======================= INDIA · NEPAL =======================
     {
       id: "darjeeling-chamong-ff-op",
-      name: "Darjeeling First Flush (Chamong)", aka: ["Chamong FF", "Darjeeling Chamong First Flush", "Darjeeling first flush", "Darjeeling primera cosecha", "Chamong Tea Estate", "té negro Darjeeling"],
-      q: ["Darjeeling Chamong FF OP", "Darjeeling Chamong First Flush OP", "Orange Pekoe"], // search only: grades vary by lot
+      name: "Darjeeling First Flush (Chamong)", aka: ["Chamong FF", "Chamong Tea Estate"],
+      q: ["Darjeeling Chamong FF OP", "Darjeeling Chamong First Flush OP", "Orange Pekoe", "Darjeeling primera cosecha", "té negro Darjeeling"], // search only: grades vary by lot
       type: "black", country: "India", region: "Darjeeling, West Bengal — Chamong Tea Garden",
       origin: [{ name: "Chamong Tea Garden", lat: 26.957435, lng: 88.153343 }],
       alt: "1,150–1,850 m", season: "First flush · spring (March–April)",
@@ -318,7 +318,7 @@ window.TEA_DATA = (function () {
     },
     {
       id: "darjeeling-ff-badamtam",
-      name: "Darjeeling First Flush (Badamtam)", aka: ["Darjeeling First Flush (Badamtam)", "Badamtam", "Darjeeling FF", "Lebong valley", "primera cosecha"],
+      name: "Darjeeling First Flush (Badamtam)", q: ["primera cosecha"], aka: ["Darjeeling FF", "Lebong valley"],
       type: "black", country: "India", region: "Darjeeling — Lebong valley, Badamtam Tea Estate",
       origin: [{ name: "Badamtam Tea Estate", lat: 27.0944, lng: 88.2997 }],
       alt: "305–1,830 m", season: "First flush · spring (March–April)",
@@ -332,7 +332,7 @@ window.TEA_DATA = (function () {
     },
     {
       id: "darjeeling-ff-singell",
-      name: "Darjeeling First Flush (Singell)", aka: ["Singell", "Darjeeling first flush 2026", "Kurseong", "primera cosecha"],
+      name: "Darjeeling First Flush (Singell)", q: ["primera cosecha"], aka: ["Darjeeling first flush 2026", "Kurseong"],
       type: "black", country: "India", region: "Darjeeling — Kurseong, Singell Tea Estate",
       origin: [{ name: "Singell Tea Estate, Kurseong (approx.)", lat: 26.89, lng: 88.28 }],
       season: "First flush · spring 2026 (March–April)",
@@ -346,7 +346,7 @@ window.TEA_DATA = (function () {
     },
     {
       id: "darjeeling-sf-makaibari",
-      name: "Darjeeling Second Flush (Makaibari)", aka: ["Darjeeling Second Flush (Makaibari)", "Makaibari", "muscatel", "Darjeeling SF", "segunda cosecha", "Kurseong"],
+      name: "Darjeeling Second Flush (Makaibari)", q: ["segunda cosecha"], aka: ["muscatel", "Darjeeling SF", "Kurseong"],
       type: "black", country: "India", region: "Darjeeling — Kurseong, Makaibari Tea Estate",
       origin: [{ name: "Makaibari Tea Estate", lat: 26.855478, lng: 88.267652 }],
       alt: "600–1,500 m", season: "Second flush · early summer (May–June)",
@@ -357,7 +357,7 @@ window.TEA_DATA = (function () {
     },
     {
       id: "assam-orthodox",
-      name: "Assam Orthodox", q: ["Assam TGFOP"], aka: ["Assam first flush", "Assam whole leaf", "té negro Assam", "Camellia sinensis var. assamica"],
+      name: "Assam Orthodox", q: ["Assam TGFOP", "té negro Assam"], aka: ["Assam first flush", "Assam whole leaf", "Camellia sinensis var. assamica"],
       type: "black", country: "India", region: "Assam — Brahmaputra valley (Upper Assam)",
       origin: [{ name: "Dibrugarh, Upper Assam", lat: 27.48, lng: 94.91 }],
       desc: "Whole-leaf black tea from the low, hot Brahmaputra valley, made from the native assamica variety. Malty, full-bodied and brisk; takes milk well.",
@@ -367,7 +367,7 @@ window.TEA_DATA = (function () {
     },
     {
       id: "assam-ctc",
-      name: "Assam CTC", q: ["Assam BOP"], aka: ["CTC", "crush tear curl", "té negro Assam CTC"],
+      name: "Assam CTC", q: ["Assam BOP", "té negro Assam CTC"], aka: ["crush tear curl"],
       type: "black", country: "India", region: "Assam — Brahmaputra valley",
       origin: [{ name: "Dibrugarh, Upper Assam", lat: 27.48, lng: 94.91 }],
       desc: "Assam leaf processed by 'crush, tear, curl' machines into small granules. Brews fast, dark and strong — the backbone of breakfast blends and Indian chai.",
@@ -377,7 +377,7 @@ window.TEA_DATA = (function () {
     },
     {
       id: "nilgiri",
-      name: "Nilgiri Black", aka: ["Nilgiri", "Blue Mountains tea", "té negro Nilgiri"],
+      name: "Nilgiri Black", q: ["té negro Nilgiri"], aka: ["Blue Mountains tea"],
       type: "black", country: "India", region: "Tamil Nadu — Nilgiri Hills",
       origin: [{ name: "Nilgiri Hills", lat: 11.375, lng: 76.758 }],
       alt: "around 2,000 m (average elevation of the range)",
@@ -388,7 +388,7 @@ window.TEA_DATA = (function () {
     },
     {
       id: "nepal-jun-chiyabari",
-      name: "Jun Chiyabari Himalayan Black (Nepal)", aka: ["Jun Chiyabari", "Nepal black", "Himalayan Imperial Black", "Dhankuta", "Hile", "té negro Nepal"],
+      name: "Jun Chiyabari Himalayan Black (Nepal)", q: ["té negro Nepal"], aka: ["Himalayan Imperial Black", "Dhankuta", "Hile"],
       type: "black", country: "Nepal", region: "Koshi Province — Hile, Dhankuta hills",
       origin: [{ name: "Jun Chiyabari Tea Garden", lat: 27.017, lng: 87.317 }],
       alt: "1,650–2,200 m",
@@ -404,7 +404,7 @@ window.TEA_DATA = (function () {
     // ======================= SRI LANKA =======================
     {
       id: "ceylon-nuwara-eliya",
-      name: "Ceylon Nuwara Eliya", aka: ["Nuwara Eliya", "Ceylon high grown", "Ceilán", "té negro Ceilán"],
+      name: "Ceylon Nuwara Eliya", q: ["Ceilán", "té negro Ceilán"], aka: ["Ceylon high grown"],
       type: "black", country: "Sri Lanka", region: "Central Province — Nuwara Eliya",
       origin: [{ name: "Nuwara Eliya", lat: 6.96667, lng: 80.76667 }],
       alt: "above 1,800 m (over 6,000 ft)",
@@ -416,7 +416,7 @@ window.TEA_DATA = (function () {
     },
     {
       id: "ceylon-kandy",
-      name: "Ceylon Kandy", q: ["Ceylon FOP"], aka: ["Kandy", "Ceylon mid grown", "Ceilán Kandy"],
+      name: "Ceylon Kandy", q: ["Ceylon FOP", "Ceilán Kandy"], aka: ["Ceylon mid grown"],
       type: "black", country: "Sri Lanka", region: "Central Province — Kandy",
       origin: [{ name: "Kandy", lat: 7.2906, lng: 80.6337 }],
       alt: "600–1,200 m (2,000–4,000 ft)",
@@ -428,7 +428,7 @@ window.TEA_DATA = (function () {
     },
     {
       id: "ceylon-uva",
-      name: "Ceylon Uva", aka: ["Uva", "Ceilán Uva", "Badulla"],
+      name: "Ceylon Uva", q: ["Ceilán Uva"], aka: ["Badulla"],
       type: "black", country: "Sri Lanka", region: "Uva Province",
       origin: [{ name: "Uva (Badulla)", lat: 6.9934, lng: 81.055 }],
       desc: "From the eastern slopes of the central hills. The dry seasonal winds give Uva teas a distinctive brisk, mellow character.",
@@ -438,7 +438,7 @@ window.TEA_DATA = (function () {
     },
     {
       id: "ceylon-dimbula",
-      name: "Ceylon Dimbula", aka: ["Dimbula", "Ceilán Dimbula", "Talawakele"],
+      name: "Ceylon Dimbula", q: ["Ceilán Dimbula"], aka: ["Talawakele"],
       type: "black", country: "Sri Lanka", region: "Central Province — Dimbula (western slopes)",
       origin: [{ name: "Dimbula (Talawakele)", lat: 6.937, lng: 80.658 }],
       desc: "High-grown teas from the western slopes, shaped by the south-west monsoon. Crisp, refreshing and full-flavoured.",
@@ -448,7 +448,7 @@ window.TEA_DATA = (function () {
     },
     {
       id: "ceylon-ruhuna",
-      name: "Ceylon Ruhuna (low grown)", aka: ["Ruhuna", "Ceylon low grown", "Ceilán Ruhuna", "Vithanakande"],
+      name: "Ceylon Ruhuna (low grown)", q: ["Ceilán Ruhuna"], aka: ["Vithanakande"],
       type: "black", country: "Sri Lanka", region: "Southern Province — Ruhuna",
       origin: [{ name: "Ruhuna (Deniyaya)", lat: 6.343, lng: 80.558 }],
       alt: "low-lying (below 600 m)",
@@ -461,7 +461,7 @@ window.TEA_DATA = (function () {
     // ======================= AFRICA =======================
     {
       id: "kenya-black",
-      name: "Kenya Black", aka: ["Kenya", "Kericho", "Kenyan tea", "té negro Kenia"],
+      name: "Kenya Black", q: ["té negro Kenia"], aka: ["Kericho", "Kenyan tea"],
       type: "black", country: "Kenya", region: "Rift Valley — Kericho highlands",
       origin: [{ name: "Kericho", lat: -0.36917, lng: 35.28389 }],
       desc: "Kenya is one of the world's largest tea exporters. Its highland teas, mostly grown by smallholders, are bright, brisk and strongly coloured, and are a key part of breakfast blends.",
@@ -473,7 +473,7 @@ window.TEA_DATA = (function () {
     // ======================= CLASSIC BLENDS =======================
     {
       id: "english-breakfast",
-      name: "English Breakfast", aka: ["breakfast tea", "té negro English Breakfast", "desayuno inglés"],
+      name: "English Breakfast", q: ["té negro English Breakfast", "desayuno inglés"], aka: ["breakfast tea"],
       type: "black", blend: true, country: "Blend", region: "Typically Assam, Ceylon and Kenyan teas",
       origin: [{ name: "Assam", lat: 27.48, lng: 94.91 }, { name: "Sri Lanka", lat: 7.2906, lng: 80.6337 }, { name: "Kenya", lat: -0.36917, lng: 35.28389 }],
       desc: "A robust black tea blend made to stand up to milk. Recipes vary, but Assam, Ceylon and African teas are the usual base.",
@@ -483,7 +483,7 @@ window.TEA_DATA = (function () {
     },
     {
       id: "irish-breakfast",
-      name: "Irish Breakfast", aka: ["Irish blend", "té negro Irish Breakfast", "desayuno irlandés"],
+      name: "Irish Breakfast", q: ["té negro Irish Breakfast", "desayuno irlandés"], aka: ["Irish blend"],
       type: "black", blend: true, country: "Blend", region: "Mostly Assam teas",
       origin: [{ name: "Assam", lat: 27.48, lng: 94.91 }, { name: "Kenya", lat: -0.36917, lng: 35.28389 }],
       desc: "A strong, malty blend, usually dominated by Assam. Meant to be drunk with milk.",
@@ -493,7 +493,7 @@ window.TEA_DATA = (function () {
     },
     {
       id: "earl-grey",
-      name: "Earl Grey", aka: ["bergamot tea", "té negro Earl Grey", "Lord Grey"],
+      name: "Earl Grey", q: ["té negro Earl Grey"], aka: ["bergamot tea", "Lord Grey"],
       type: "black", blend: true, country: "Blend", region: "Black tea scented with bergamot (Calabria, Italy)",
       origin: [{ name: "Bergamot — Calabria", lat: 38.11, lng: 15.65 }],
       desc: "Black tea flavoured with oil of bergamot, a citrus grown mainly on the Calabrian coast of Italy. Named after the 2nd Earl Grey.",
@@ -505,7 +505,7 @@ window.TEA_DATA = (function () {
     // ======================= CHINA — WHITE · YELLOW =======================
     {
       id: "silver-needle",
-      name: "Bai Hao Yin Zhen (Silver Needle)", aka: ["白毫银针", "Silver Needle", "Baihao Yinzhen", "té blanco Silver Needle", "aguja de plata"],
+      name: "Bai Hao Yin Zhen (Silver Needle)", q: ["té blanco Silver Needle", "aguja de plata"], aka: ["白毫银针", "Baihao Yinzhen"],
       type: "white", country: "China", region: "Fujian — Fuding & Zhenghe",
       origin: [{ name: "Fuding", lat: 27.2, lng: 120.2 }, { name: "Zhenghe", lat: 27.37, lng: 118.86 }],
       desc: "White tea made only from unopened, downy buds, simply withered and dried. Delicate, honeyed and sweet. The classic origins are Fuding and Zhenghe in north-east Fujian.",
@@ -516,7 +516,7 @@ window.TEA_DATA = (function () {
     },
     {
       id: "bai-mu-dan",
-      name: "Bai Mu Dan (White Peony)", aka: ["白牡丹", "White Peony", "Pai Mu Tan", "té blanco Pai Mu Tan"],
+      name: "Bai Mu Dan (White Peony)", q: ["té blanco Pai Mu Tan"], aka: ["白牡丹", "Pai Mu Tan"],
       type: "white", country: "China", region: "Fujian — Fuding & Zhenghe",
       origin: [{ name: "Fuding", lat: 27.2, lng: 120.2 }, { name: "Zhenghe", lat: 27.37, lng: 118.86 }],
       desc: "White tea of one bud and one or two young leaves (Fuding Da Bai and Zhenghe Da Bai cultivars). Fuller than Silver Needle, with floral, fresh-hay notes.",
@@ -526,7 +526,7 @@ window.TEA_DATA = (function () {
     },
     {
       id: "junshan-yinzhen",
-      name: "Junshan Yinzhen (Yellow tea)", aka: ["君山银针", "yellow tea", "té amarillo", "Junshan Silver Needle"],
+      name: "Junshan Yinzhen (Yellow tea)", q: ["té amarillo"], aka: ["君山银针", "Junshan Silver Needle"],
       type: "yellow", country: "China", region: "Hunan — Junshan Island, Dongting Lake (Yueyang)",
       origin: [{ name: "Junshan Island", lat: 29.355, lng: 113.0025 }],
       desc: "One of China's rare yellow teas: buds gently 'smothered' (menhuang) after fixing, which mellows the green-tea grassiness into a soft, sweet cup. Grown on a small island in Dongting Lake.",
@@ -539,7 +539,7 @@ window.TEA_DATA = (function () {
     // ======================= CHINA — GREEN · SCENTED =======================
     {
       id: "longjing",
-      name: "Xihu Longjing (Dragonwell)", aka: ["西湖龙井", "Dragonwell", "Lung Ching", "Long Jing", "té verde Lung Ching"],
+      name: "Xihu Longjing (Dragonwell)", q: ["té verde Lung Ching"], aka: ["西湖龙井", "Lung Ching", "Long Jing"],
       type: "green", country: "China", region: "Zhejiang — West Lake, Hangzhou",
       origin: [{ name: "West Lake, Hangzhou", lat: 30.24, lng: 120.12 }],
       desc: "China's most famous green tea, pan-fired and pressed flat by hand. Sweet, nutty (chestnut-like) and fresh, with a yellow-green infusion; good over several infusions.",
@@ -549,7 +549,7 @@ window.TEA_DATA = (function () {
     },
     {
       id: "biluochun",
-      name: "Dongting Bi Luo Chun", aka: ["碧螺春", "Pi Lo Chun", "Green Snail Spring", "té verde Pi Lo Chun"],
+      name: "Dongting Bi Luo Chun", q: ["té verde Pi Lo Chun"], aka: ["碧螺春", "Pi Lo Chun", "Green Snail Spring"],
       type: "green", country: "China", region: "Jiangsu — Dongting Mountains, Suzhou",
       origin: [{ name: "Dongting Mountains, Suzhou", lat: 31.08, lng: 120.42 }],
       desc: "Tiny, tightly spiralled downy leaves from the hills on Lake Tai, grown among fruit trees. Fruity, floral and delicate.",
@@ -559,7 +559,7 @@ window.TEA_DATA = (function () {
     },
     {
       id: "huangshan-maofeng",
-      name: "Huangshan Mao Feng", aka: ["黄山毛峰", "Mao Feng", "Yellow Mountain Fur Peak", "té verde Mao Feng"],
+      name: "Huangshan Mao Feng", q: ["té verde Mao Feng"], aka: ["黄山毛峰", "Yellow Mountain Fur Peak"],
       type: "green", country: "China", region: "Anhui — Huangshan (Fuxi town, Huizhou district)",
       origin: [{ name: "Huangshan", lat: 30.13, lng: 118.17 }],
       desc: "Spring green tea from the misty Yellow Mountains: slender, downy leaf-and-bud sets with a sweet, orchid-like aroma.",
@@ -569,7 +569,7 @@ window.TEA_DATA = (function () {
     },
     {
       id: "gunpowder",
-      name: "Gunpowder (Pingshui Zhucha)", aka: ["珠茶", "Gunpowder", "Pinhead", "Zhu Cha", "té verde Gunpowder", "té moruno"],
+      name: "Gunpowder (Pingshui Zhucha)", q: ["té verde Gunpowder", "té moruno"], aka: ["珠茶", "Pinhead", "Zhu Cha"],
       type: "green", country: "China", region: "Zhejiang — Pingshui (Shaoxing)",
       origin: [{ name: "Pingshui, Shaoxing", lat: 29.93, lng: 120.48 }],
       desc: "Green tea rolled into small, tight pellets that unfurl in the water. Strong, slightly smoky; the classic base for Maghrebi mint tea.",
@@ -582,7 +582,7 @@ window.TEA_DATA = (function () {
     },
     {
       id: "chun-mee",
-      name: "Chun Mee", aka: ["珍眉", "Precious Eyebrows", "té verde Chun Mee"],
+      name: "Chun Mee", q: ["té verde Chun Mee"], aka: ["珍眉", "Precious Eyebrows"],
       type: "green", country: "China", region: "Zhejiang — Taishun County (originally Jiangxi)",
       origin: [{ name: "Taishun County", lat: 27.56, lng: 119.72 }],
       desc: "Green tea rolled into curved 'eyebrow' shapes. Plum-like, slightly tart and buttery.",
@@ -592,7 +592,7 @@ window.TEA_DATA = (function () {
     },
     {
       id: "jasmine",
-      name: "Jasmine Green Tea", aka: ["茉莉花茶", "Jasmine", "Chun Hao", "Dragon Pearls", "té verde jazmín"],
+      name: "Jasmine Green Tea", q: ["té verde jazmín"], aka: ["茉莉花茶", "Chun Hao", "Dragon Pearls"],
       type: "green", country: "China", region: "Fujian — Fuzhou",
       origin: [{ name: "Fuzhou", lat: 26.07, lng: 119.3 }],
       alt: "600–1,000 m (tea gardens)",
@@ -605,7 +605,7 @@ window.TEA_DATA = (function () {
     // ======================= CHINA · TAIWAN — OOLONG =======================
     {
       id: "tie-guan-yin",
-      name: "Anxi Tie Guan Yin", aka: ["铁观音", "Tieguanyin", "Iron Goddess of Mercy", "Tie Kuan Yin", "té oolong"],
+      name: "Anxi Tie Guan Yin", q: ["té oolong"], aka: ["铁观音", "Tieguanyin", "Iron Goddess of Mercy", "Tie Kuan Yin"],
       type: "oolong", country: "China", region: "Fujian — Anxi County",
       origin: [{ name: "Anxi County", lat: 25.05, lng: 118.183 }],
       desc: "Rolled, lightly oxidised oolong from southern Fujian. Floral (orchid), creamy and long-lasting over many infusions.",
@@ -615,7 +615,7 @@ window.TEA_DATA = (function () {
     },
     {
       id: "da-hong-pao",
-      name: "Wuyi Da Hong Pao", aka: ["大红袍", "Big Red Robe", "Wuyi rock tea", "yancha", "té oolong"],
+      name: "Wuyi Da Hong Pao", q: ["té oolong"], aka: ["大红袍", "Big Red Robe", "Wuyi rock tea", "yancha"],
       type: "oolong", country: "China", region: "Fujian — Wuyi Mountains",
       origin: [{ name: "Wuyi Mountains", lat: 27.717, lng: 117.683 }],
       alt: "about 200–2,158 m (range)",
@@ -626,7 +626,7 @@ window.TEA_DATA = (function () {
     },
     {
       id: "dong-ding",
-      name: "Dong Ding Oolong", aka: ["凍頂烏龍", "Tung Ting", "Frozen Summit", "Taiwan oolong", "té oolong Formosa"],
+      name: "Dong Ding Oolong", q: ["té oolong Formosa"], aka: ["凍頂烏龍", "Tung Ting", "Frozen Summit", "Taiwan oolong"],
       type: "oolong", country: "Taiwan", region: "Nantou — Lugu",
       origin: [{ name: "Lugu, Nantou", lat: 23.75, lng: 120.75 }],
       desc: "Taiwan's classic rolled oolong, medium-oxidised and roasted. Warm, nutty and sweet.",
@@ -637,7 +637,7 @@ window.TEA_DATA = (function () {
     },
     {
       id: "alishan",
-      name: "Alishan High Mountain Oolong", aka: ["阿里山高山茶", "Alishan", "Gao Shan", "high mountain oolong", "Formosa oolong"],
+      name: "Alishan High Mountain Oolong", aka: ["阿里山高山茶", "Gao Shan", "Formosa oolong"],
       type: "oolong", country: "Taiwan", region: "Chiayi — Alishan",
       origin: [{ name: "Alishan", lat: 23.517, lng: 120.8 }],
       alt: "about 1,000–1,400 m (tea gardens)",
@@ -660,7 +660,7 @@ window.TEA_DATA = (function () {
     },
     {
       id: "jin-xuan",
-      name: "Jin Xuan (Milk Oolong)", aka: ["金萱", "Jinxuan", "milk oolong", "Tai Cha #12", "Doi Mae Salong", "té oolong Tailandia"],
+      name: "Jin Xuan (Milk Oolong)", q: ["té oolong Tailandia"], aka: ["金萱", "Jinxuan", "Tai Cha #12", "Doi Mae Salong"],
       type: "oolong", country: "Taiwan · Thailand", region: "Taiwan · Northern Thailand (Doi Mae Salong, Chiang Rai)",
       origin: [{ name: "Nantou, Taiwan", lat: 23.83, lng: 120.8 }, { name: "Doi Mae Salong, Thailand", lat: 20.17, lng: 99.62 }],
       desc: "A Taiwanese cultivar (Tai Cha #12) known for a natural creamy, milky note. Now also widely grown in northern Thailand.",
@@ -672,7 +672,7 @@ window.TEA_DATA = (function () {
     // ======================= CHINA — BLACK · DARK =======================
     {
       id: "keemun",
-      name: "Keemun (Qimen Hongcha)", aka: ["祁门红茶", "Qimen", "Keemun black", "té negro Keemun"],
+      name: "Keemun (Qimen Hongcha)", q: ["té negro Keemun"], aka: ["祁门红茶", "Keemun black"],
       type: "black", country: "China", region: "Anhui — Qimen County",
       origin: [{ name: "Qimen County", lat: 29.854, lng: 117.717 }],
       desc: "A famous Chinese black tea, with a winey, fruity, slightly smoky 'Keemun aroma'; a traditional component of English breakfast blends.",
@@ -682,7 +682,7 @@ window.TEA_DATA = (function () {
     },
     {
       id: "dian-hong",
-      name: "Dian Hong (Yunnan Black)", aka: ["滇红", "Yunnan black", "Yunnan Golden", "golden tips", "Pine Needle", "té negro Yunnan"],
+      name: "Dian Hong (Yunnan Black)", q: ["té negro Yunnan"], aka: ["滇红", "Yunnan Golden", "golden tips", "Pine Needle"],
       type: "black", country: "China", region: "Yunnan — Fengqing",
       origin: [{ name: "Fengqing, Lincang", lat: 24.58, lng: 99.93 }],
       desc: "Yunnan black tea made from large-leaf assamica bushes. Golden buds, malty-sweet with notes of honey and cocoa.",
@@ -692,7 +692,7 @@ window.TEA_DATA = (function () {
     },
     {
       id: "lapsang-souchong",
-      name: "Lapsang Souchong (Zhengshan Xiaozhong)", aka: ["正山小种", "Lapsang", "smoked tea", "Tarry Lapsang", "té negro ahumado"],
+      name: "Lapsang Souchong (Zhengshan Xiaozhong)", q: ["té negro ahumado"], aka: ["正山小种", "smoked tea", "Tarry Lapsang"],
       type: "black", country: "China", region: "Fujian — Tongmu, Wuyi Mountains",
       origin: [{ name: "Tongmu, Wuyi", lat: 27.73, lng: 117.65 }],
       desc: "Black tea from the Wuyi Mountains, traditionally dried over pinewood fires for its smoky aroma. Considered by many to be the first black tea.",
@@ -705,7 +705,7 @@ window.TEA_DATA = (function () {
     },
     {
       id: "puerh-shou",
-      name: "Pu-erh Shou (Ripe)", aka: ["普洱熟茶", "Pu'er", "ripe pu-erh", "té rojo", "Pu Erh", "tuocha"],
+      name: "Pu-erh Shou (Ripe)", q: ["té rojo"], aka: ["普洱熟茶", "Pu'er", "tuocha"],
       type: "dark", country: "China", region: "Yunnan — Xishuangbanna (Menghai), Pu'er",
       origin: [{ name: "Menghai, Xishuangbanna", lat: 21.96, lng: 100.45 }, { name: "Jingmai Mountain", lat: 22.184, lng: 100.007 }],
       desc: "Yunnan large-leaf tea that goes through accelerated pile fermentation (wo dui). Earthy, smooth and dark; called 'té rojo' in Spain. Often pressed into cakes or tuocha.",

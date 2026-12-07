@@ -12,16 +12,15 @@
     const g = GUIDE[e.guide] || GUIDE.black;
     const place = e.place;
     return {
-      id: curatedIds.has(e.id) ? "x-" + e.id : e.id, was: e.was,
+      id: curatedIds.has(e.id) ? "x-" + e.id : e.id,
       name: e.name, names: e.aka || [], type: e.type, blend: e.kind === "blend", listed: true, guide: g,
       country: place ? place.country : "", region: place ? place.region : "",
       origin: place ? [{ name: place.region, lat: place.lat, lng: place.lng }] : [],
-      brew: g.brew, src: Object.assign({ origin: [] }, g.src), general: ["qty", "temp", "time"], ing: e.ing,
+      brew: g.brew, src: Object.assign({ origin: [] }, g.src), general: ["qty", "temp", "time"],
     };
   });
   const TEAS = curated.concat(listed).sort((a, b) => (a.blend ? 1 : 0) - (b.blend ? 1 : 0) || a.name.localeCompare(b.name));
   const BY_ID = Object.fromEntries(TEAS.map((t) => [t.id, t]));
-  TEAS.forEach((t) => { if (t.was && !BY_ID[t.was]) BY_ID[t.was] = t; }); // old links and saved teas still work
   TEAS.forEach((t, i) => { t.no = String(i + 1).padStart(3, "0"); });
 
   const TYPES = {
@@ -39,7 +38,7 @@
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private mode */ } },
   };
   const prefs = Object.assign({ qty: "g", temp: "C", cup: "source" }, store.get(LS_PREFS, {}));
-  let favs = [...new Set(store.get(LS_FAVS, []).filter((id) => BY_ID[id]).map((id) => BY_ID[id].id))];
+  let favs = store.get(LS_FAVS, []).filter((id) => BY_ID[id]);
   const savePrefs = () => store.set(LS_PREFS, prefs);
   const isFav = (id) => favs.includes(id);
   function toggleFav(id) {
@@ -148,6 +147,18 @@
   }
   window.addEventListener("hashchange", route);
 
+  // Reference links ([1], [2] ...) jump to the source on the same page. They must not change the
+  // hash, or the router would read "#src-1" as an unknown page and show the tea list.
+  document.addEventListener("click", (e) => {
+    const a = e.target.closest('a[href^="#src-"]');
+    if (!a) return;
+    e.preventDefault();
+    const li = document.getElementById(a.getAttribute("href").slice(1));
+    if (!li) return;
+    li.scrollIntoView({ behavior: "smooth", block: "center" });
+    li.classList.remove("flash"); void li.offsetWidth; li.classList.add("flash");
+  });
+
   // ---------- Home ----------
   // Extra search terms so Spanish type names work too (e.g. "té rojo", "verde")
   const TYPE_TERMS = {
@@ -156,7 +167,7 @@
   };
   const HAY = new Map(TEAS.map((tea) => [tea.id, norm([tea.name, ...(tea.aka || []), ...(tea.q || []), ...(tea.names || []), TYPES[tea.type],
     TYPE_TERMS[tea.type], tea.type, tea.country, tea.region, ...(tea.origin || []).map((o) => o.name), tea.season,
-    tea.blend ? "blend flavoured flavored aromatizado mezcla" : "", tea.ing ? tea.ing.text : ""].join(" "))]));
+    tea.blend ? "blend flavoured flavored aromatizado mezcla" : ""].join(" "))]));
   const matches = (tea, tokens) => { const hay = HAY.get(tea.id); return tokens.every((t) => hay.includes(t)); };
   function inChip(t) {
     if (ui.type === "all") return true;
@@ -251,6 +262,12 @@
     box.querySelectorAll("a.main").forEach((a) => a.addEventListener("click", () => { ui.scroll = window.scrollY; }));
   }
 
+  const TYPE_WORD = { green: /green/i, white: /white/i, yellow: /yellow/i, oolong: /oolong/i, black: /black/i, dark: /pu-?erh|dark/i, herbal: /rooibos|honeybush|herbal/i };
+  function rowMeta(t) {
+    const named = TYPE_WORD[t.type] && TYPE_WORD[t.type].test(t.name);
+    const parts = [named ? (t.blend ? "Flavoured" : "") : TYPES[t.type] + (t.blend ? ", flavoured" : ""), t.country];
+    return parts.filter(Boolean).join(" · ");
+  }
   function teaItem(t) {
     const s = shortLine(t);
     const fav = isFav(t.id);
@@ -259,7 +276,7 @@
         <a class="main" href="#/tea/${t.id}">
           <div class="no">No. ${t.no}</div>
           <div class="n">${esc(t.name)}</div>
-          <div class="o"><span class="dot ${t.type}"></span>${esc(TYPES[t.type])}${t.blend ? ", flavoured" : ""}${t.country ? " · " + esc(t.country) : ""}</div>
+          <div class="o"><span class="dot ${t.type}"></span>${esc(rowMeta(t))}</div>
           <div class="k" aria-label="Leaf ${esc(s.q)}, water ${esc(s.t)}, steep ${esc(s.s)}">
             <span>${esc(s.q)}</span><i>·</i><span>${esc(s.t)}</span><i>·</i><span>${esc(s.s)}</span>
           </div>
@@ -441,7 +458,6 @@
           <div class="no">No. ${tea.no}${tea.country ? " · " + esc(tea.country) : ""}</div>
           <h1>${esc(tea.name)}</h1>
           ${tea.aka && tea.aka.length ? `<p class="d-aka">${esc(tea.aka.join(" · "))}</p>` : ""}
-          ${tea.listed ? `<p class="d-aka">${tea.blend ? "Flavoured blend · " : ""}Brewing values: general guideline for ${esc(tea.guide.label)}</p>` : ""}
         </div>
         <button class="star" id="favBtn" aria-pressed="${fav}" aria-label="${fav ? "Remove from" : "Save to"} quick access">${ICON.star}</button>
       </div>
@@ -476,22 +492,10 @@
 
       ${tea.brew.method ? `<div class="method"><b>Method.</b> ${esc(tea.brew.method)}</div>` : ""}
       ${tea.brew.inf ? `<div class="method"><b>Note.</b> ${esc(tea.brew.inf)}</div>` : ""}
-      ${tea.listed
-        ? `<p class="note-gen"><b>*</b> General guideline: this tea has no curated entry yet, so all three values are the sourced guideline for ${esc(tea.guide.label)}${tea.blend ? " (the base tea of this blend)" : ""}. Check the packet, and adjust to taste.</p>`
-        : (tea.general || []).length ? `<p class="note-gen"><b>*</b> General guideline: no tea-specific figure was found in producer or official sources, so the value comes from category-level guidance (for example, for all black teas). ${tea.note ? esc(tea.note) : ""}</p>` : ""}
-      <p class="note-gen" id="srcLine"></p>
-
-      ${tea.ing ? `
-      <section class="block">
-        <h2>Ingredients</h2>
-        <p>${esc(tea.ing.text)}</p>
-        <p class="map-note">As listed on the blender's <a href="${esc(tea.ing.url)}" target="_blank" rel="noopener">product page</a>.</p>
-      </section>` : ""}
 
       ${(tea.origin || []).length ? `
       <section class="block">
         <h2>Origin</h2>
-        ${tea.region ? `<p>${esc(tea.region)}</p>` : ""}
         <div class="map" id="map"></div>
         <p class="map-note">${tea.listed
           ? "Approximate: the region named by the tea's name."
@@ -502,12 +506,6 @@
       <section class="block">
         <h2>About</h2>
         <p>${esc(tea.desc)}</p>
-      </section>` : ""}
-
-      ${(tea.names || []).length ? `
-      <section class="block">
-        <details class="names"><summary>Also sold as (${tea.names.length})</summary>
-          <p>${esc(tea.names.join(" · "))}</p></details>
       </section>` : ""}
 
       ${tea.alts && tea.alts.length ? `
@@ -524,6 +522,10 @@
             <span class="used">Used for: ${esc(u.what.join(", "))}</span></li>`).join("")}
         </ol>
       </section>
+      ${tea.listed
+        ? `<p class="note-gen end-note"><b>*</b> General guideline: this tea has no curated entry yet, so all three values are the sourced guideline for ${esc(tea.guide.label)}${tea.blend ? " (the base tea of this blend)" : ""}. Check the packet, and adjust to taste.</p>`
+        : (tea.general || []).length ? `<p class="note-gen end-note"><b>*</b> General guideline: no tea-specific figure was found in producer or official sources, so the value comes from category-level guidance (for example, for all black teas). ${tea.note ? esc(tea.note) : ""}</p>` : ""}
+      ${leafOK ? `<p class="note-gen end-note"><b>*</b> With broken leaf selected, the steep time is the general figure for broken-leaf black teas.</p>` : ""}
       ${footer()}`;
 
     const renderStats = () => {
@@ -541,10 +543,6 @@
         ${tea.region ? `<div class="label-foot">${esc(tea.region)}</div>` : ""}
         </div>`;
     };
-    const renderSrcLine = () => {
-      const tv = cur();
-      app.querySelector("#srcLine").innerHTML = `Sources for the values above: quantity ${refs(tv.src.qty)} · temperature ${refs(tv.src.temp)} · time ${refs(tv.src.time)}`;
-    };
     const renderTimer = () => {
       stopTimer();
       const tv = cur();
@@ -560,7 +558,7 @@
       </div>` : "";
       if (tv.brew.s) setupTimer(tv);
     };
-    renderStats(); renderSrcLine(); renderTimer();
+    renderStats(); renderTimer();
 
     // Leaf grade: whole or broken leaf; each grade chip opens its letters
     if (leafOK) {
@@ -574,7 +572,7 @@
       app.querySelector("#leafSeg").addEventListener("click", (e) => {
         const b = e.target.closest("button");
         if (!b || b.value === leaf) return;
-        leaf = b.value; renderLeaf(); renderStats(); renderSrcLine(); renderTimer();
+        leaf = b.value; renderLeaf(); renderStats(); renderTimer();
       });
       app.querySelector("#lgCodes").addEventListener("click", (e) => {
         const b = e.target.closest(".lchip");

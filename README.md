@@ -6,7 +6,7 @@ A mobile-first web page with the three numbers you need to brew a tea (**leaf qu
 
 ## Features
 
-- Search by name, alias (Japanese, Chinese and Spanish names included), type, country or region
+- Search by name, alias (Japanese and Chinese names; Spanish and shop product names also match, though the app shows English names only), type, country or region
 - Filter by tea type, or show only your saved teas
 - Quantity in **grams or teaspoons**, temperature in **°C or °F**, scaled to your cup size
 - Steeping timer with sound, vibration and a reset button
@@ -14,7 +14,7 @@ A mobile-first web page with the three numbers you need to brew a tea (**leaf qu
 - **Leaf grade** (OP, FOP, BOP ...): tea names leave grades out, since the same tea is sold in different grades. Where leaf size changes brewing (single-origin black teas), a whole/broken leaf switch adjusts the steep time, and each grade opens tappable letter tiles; a glossary page explains them all
 - **Quick access**: star teas to keep them at the top; the list is saved on your device (localStorage)
 - Every value cites its sources, each labelled by kind: Official, Producer, Industry body or Reference
-- About 640 teas: a curated core with tea-specific sources, plus the wider range of pure teas and flavoured blends sold by tea shops (search also matches their product names)
+- About 630 teas: a curated core with tea-specific sources, plus the wider range of pure teas and flavoured blends sold by tea shops (search also matches their product names)
 - **Installable**: add it to your phone's home screen; it opens full screen and works offline
 
 ## Data policy

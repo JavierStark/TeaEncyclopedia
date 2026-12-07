@@ -113,7 +113,7 @@ window.TEA_DATA = (function () {
     // ======================= JAPAN =======================
     {
       id: "hojicha-kagoshima",
-      name: "Kagoshima Hojicha", aka: ["Hojicha (Kagoshima)", "Té Verde Kagoshima Hojicha Bio", "Hōjicha", "ほうじ茶", "Houjicha", "roasted green tea", "té verde tostado"],
+      name: "Kagoshima Hojicha", aka: ["Hojicha (Kagoshima)", "Hōjicha", "ほうじ茶", "Houjicha", "roasted green tea", "té verde tostado"],
       type: "green", country: "Japan", region: "Kagoshima — Minamikyūshū (Chiran), Kirishima",
       origin: [{ name: "Minamikyūshū (Chiran)", lat: 31.38, lng: 130.44 }, { name: "Kirishima", lat: 31.74, lng: 130.76 }],
       desc: "Bancha or lower-grade sencha roasted until the leaf turns reddish-brown. The roast removes most bitterness and gives a toasty, sweet, low-astringency cup. Kagoshima is one of Japan's two largest tea prefectures; Minamikyūshū (home of the Chiran brand) alone produces almost half of its tea.",
@@ -249,7 +249,7 @@ window.TEA_DATA = (function () {
     },
     {
       id: "darjeeling-ff-badamtam",
-      name: "Darjeeling First Flush (Badamtam)", aka: ["Darjeeling First Flush (Badamtam)", "Té Negro Darjeeling FF Premium Badamtam Bio", "Badamtam", "Darjeeling FF", "Lebong valley", "primera cosecha"],
+      name: "Darjeeling First Flush (Badamtam)", aka: ["Darjeeling First Flush (Badamtam)", "Badamtam", "Darjeeling FF", "Lebong valley", "primera cosecha"],
       type: "black", country: "India", region: "Darjeeling — Lebong valley, Badamtam Tea Estate",
       origin: [{ name: "Badamtam Tea Estate", lat: 27.0944, lng: 88.2997 }],
       alt: "305–1,830 m", season: "First flush · spring (March–April)",
@@ -263,7 +263,7 @@ window.TEA_DATA = (function () {
     },
     {
       id: "darjeeling-ff-singell",
-      name: "Darjeeling First Flush (Singell)", aka: ["Singell", "Darjeeling first flush 2026", "Té Negro Darjeeling Fresh FF Singell Bio 2026", "Kurseong", "primera cosecha"],
+      name: "Darjeeling First Flush (Singell)", aka: ["Singell", "Darjeeling first flush 2026", "Kurseong", "primera cosecha"],
       type: "black", country: "India", region: "Darjeeling — Kurseong, Singell Tea Estate",
       origin: [{ name: "Singell Tea Estate, Kurseong (approx.)", lat: 26.89, lng: 88.28 }],
       season: "First flush · spring 2026 (March–April)",
@@ -277,7 +277,7 @@ window.TEA_DATA = (function () {
     },
     {
       id: "darjeeling-sf-makaibari",
-      name: "Darjeeling Second Flush (Makaibari)", aka: ["Darjeeling Second Flush (Makaibari)", "Té Negro Darjeeling SF Makaibari Bio", "Makaibari", "muscatel", "Darjeeling SF", "segunda cosecha", "Kurseong"],
+      name: "Darjeeling Second Flush (Makaibari)", aka: ["Darjeeling Second Flush (Makaibari)", "Makaibari", "muscatel", "Darjeeling SF", "segunda cosecha", "Kurseong"],
       type: "black", country: "India", region: "Darjeeling — Kurseong, Makaibari Tea Estate",
       origin: [{ name: "Makaibari Tea Estate", lat: 26.855478, lng: 88.267652 }],
       alt: "600–1,500 m", season: "Second flush · early summer (May–June)",

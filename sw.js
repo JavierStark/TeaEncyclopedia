@@ -1,7 +1,7 @@
 /* Service worker: makes the site installable and usable offline.
    App files: network first (updates show at once), cache as the offline fallback.
-   Leaflet: cache first. Map tiles are not cached (OSM tile policy). */
-const CACHE = 'teaenc-v2';
+   Leaflet and web fonts: cache first. Map tiles are not cached (OSM tile policy). */
+const CACHE = 'teaenc-v3';
 const SHELL = [
   './', 'index.html', 'css/style.css', 'js/teas.js', 'js/catalog.js', 'js/app.js',
   'manifest.webmanifest', 'icons/icon-192.png', 'icons/favicon-32.png',
@@ -26,7 +26,7 @@ self.addEventListener('fetch', e => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   const own = url.origin === location.origin;
-  const lib = url.hostname === 'unpkg.com';
+  const lib = url.hostname === 'unpkg.com' || url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com';
   if (!own && !lib) return; // tiles and anything else: straight to the network
 
   e.respondWith(caches.open(CACHE).then(async cache => {
@@ -37,7 +37,7 @@ self.addEventListener('fetch', e => {
     }
     try { // own files: network first, so updates show at once; the cache is the offline fallback
       const res = await fetch(req, own ? { cache: 'no-cache' } : undefined);
-      if (res.ok) cache.put(key, res.clone());
+      if (res.ok || (lib && res.type === 'opaque')) cache.put(key, res.clone());
       return res;
     } catch (err) {
       const hit = await cache.match(key, { ignoreSearch: own });

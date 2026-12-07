@@ -21,6 +21,7 @@
   });
   const TEAS = curated.concat(listed).sort((a, b) => (a.blend ? 1 : 0) - (b.blend ? 1 : 0) || a.name.localeCompare(b.name));
   const BY_ID = Object.fromEntries(TEAS.map((t) => [t.id, t]));
+  TEAS.forEach((t, i) => { t.no = String(i + 1).padStart(3, "0"); });
 
   const TYPES = {
     green: "Green", white: "White", yellow: "Yellow", oolong: "Oolong",
@@ -252,12 +253,11 @@
     return `
       <li class="tea">
         <a class="main" href="#/tea/${t.id}">
+          <div class="no">No. ${t.no}</div>
           <div class="n">${esc(t.name)}</div>
-          <div class="o"><span class="dot ${t.type}"></span>${esc(TYPES[t.type])}${t.blend ? " · flavoured" : ""}${t.country ? " · " + esc(t.country) : ""}</div>
-          <div class="k">
-            <span title="Quantity">${ICON.leaf}${esc(s.q)}</span>
-            <span title="Water temperature">${ICON.temp}${esc(s.t)}</span>
-            <span title="Steeping time">${ICON.time}${esc(s.s)}</span>
+          <div class="o"><span class="dot ${t.type}"></span>${esc(TYPES[t.type])}${t.blend ? ", flavoured" : ""}${t.country ? " · " + esc(t.country) : ""}</div>
+          <div class="k" aria-label="Leaf ${esc(s.q)}, water ${esc(s.t)}, steep ${esc(s.s)}">
+            <span>${esc(s.q)}</span><i>·</i><span>${esc(s.t)}</span><i>·</i><span>${esc(s.s)}</span>
           </div>
         </a>
         <button class="star" data-id="${t.id}" aria-pressed="${fav}" aria-label="${fav ? "Remove" : "Save"} ${esc(t.name)}">${ICON.star}</button>
@@ -322,6 +322,7 @@
       <a class="back" href="#/">${ICON.back} All teas</a>
       <div class="d-head">
         <div>
+          <div class="no">No. ${tea.no}${tea.country ? " · " + esc(tea.country) : ""}</div>
           <h1>${esc(tea.name)}</h1>
           ${tea.aka && tea.aka.length ? `<p class="d-aka">${esc(tea.aka.join(" · "))}</p>` : ""}
           ${tea.listed ? `<p class="d-aka">${tea.blend ? "Flavoured blend · " : ""}Brewing values: general guideline for ${esc(tea.guide.label)}</p>` : ""}
@@ -330,8 +331,7 @@
       </div>
       <div class="d-meta">
         <span><span class="dot ${tea.type}"></span><span class="typebadge">${esc(TYPES[tea.type])}${tea.blend ? " blend" : ""}</span></span>
-        ${tea.country ? `<span>${ICON.pin}${esc(tea.country)}</span>` : ""}
-        ${tea.alt ? `<span>⛰ ${esc(tea.alt)}</span>` : ""}
+        ${tea.alt ? `<span>Altitude ${esc(tea.alt)}</span>` : ""}
         ${tea.season ? `<span>${esc(tea.season)}</span>` : ""}
       </div>
 
@@ -412,10 +412,14 @@
       const q = qtyParts(tea), t = tempParts(tea), s = timeParts(tea);
       const star = (f) => (gen.has(f) ? '<span class="gen" title="General guideline">*</span>' : "");
       app.querySelector("#statsBox").innerHTML = `
+        <div class="label-card">
+        <div class="label-head">Brewing</div>
         <div class="stats">
           <div class="stat">${star("qty")}<div class="lbl">Leaf</div><div class="val">${esc(q.val)}<small> ${esc(q.unit)}</small></div><div class="sub">${esc(q.sub)}</div></div>
           <div class="stat">${star("temp")}<div class="lbl">Water</div><div class="val">${esc(t.val)}<small>${esc(t.unit)}</small></div><div class="sub">${esc(t.sub)}</div></div>
           <div class="stat">${star("time")}<div class="lbl">Steep</div><div class="val">${esc(s.val)}<small> ${esc(s.unit)}</small></div><div class="sub">${esc(s.sub)}</div></div>
+        </div>
+        ${tea.region ? `<div class="label-foot">${esc(tea.region)}</div>` : ""}
         </div>`;
     };
     renderStats();

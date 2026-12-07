@@ -9,7 +9,10 @@
   const curatedIds = new Set(T.map((t) => t.id));
   const curated = T.map((t) => Object.assign({}, t, { names: (CAT.aliases || {})[t.id] || [] }));
   const listed = (CAT.entries || []).map((e) => {
-    const g = GUIDE[e.guide] || GUIDE.black;
+    // A guide may point to a curated tea ("tea:genmaicha"): blends on that base brew like it
+    const base = /^tea:/.test(e.guide) && T.find((t) => t.id === e.guide.slice(4));
+    const g = base ? { label: base.name.toLowerCase(), brew: base.brew, src: { qty: base.src.qty, temp: base.src.temp, time: base.src.time } }
+      : GUIDE[e.guide] || GUIDE.black;
     const place = e.place;
     return {
       id: curatedIds.has(e.id) ? "x-" + e.id : e.id,
@@ -62,13 +65,18 @@
     return `${whole}${f}`;
   }
   function qtyParts(tea) {
-    const b = tea.brew, ml = cupMl(tea);
+    const b = tea.brew;
+    // Teas served in small cups (gyokuro, matcha) are one serving whatever the cup: scaling 10 g / 65 ml
+    // of gyokuro up to a mug would mean over 50 g of leaf.
+    const ml = b.serving ? b.ml : cupMl(tea);
     const g = (b.g * ml) / b.ml;
+    const per = b.serving ? `one ${ml} ml serving` : `${ml} ml`;
     if (prefs.qty === "tsp") {
       const tsp = g / (b.gTsp || 2.5);
-      return { val: frac(tsp), unit: tsp > 1.125 ? "tsp" : "tsp", sub: `≈ ${fmtG(g)} g · ${ml} ml` };
+      if (tsp >= 6) return { val: frac(tsp / 3), unit: "tbsp", sub: `≈ ${fmtG(g)} g · ${per}` }; // 3 tsp = 1 tbsp
+      return { val: frac(tsp), unit: "tsp", sub: `≈ ${fmtG(g)} g · ${per}` };
     }
-    return { val: fmtG(g), unit: "g", sub: `per ${ml} ml` };
+    return { val: fmtG(g), unit: "g", sub: b.serving ? per : `per ${ml} ml` };
   }
   function fmtG(g) {
     if (g < 3) return (Math.round(g * 10) / 10).toString();

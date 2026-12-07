@@ -99,7 +99,9 @@ window.TEA_DATA = (function () {
       src: { qty: ["dilmah"], temp: ["dilmah", "tia"], time: ["dilmah"] } },
     green_jp: { label: "Japanese green tea (sencha style)", brew: { g: 3, ml: 60, gTsp: 1.7, t: [70, 80], s: [60, 90], inf: "Second brew: hot water, about 10 s." },
       src: { qty: ["uji", "fukujuen"], temp: ["kago", "uji"], time: ["kago"] } },
-    matcha: { label: "matcha", brew: { g: 1.7, ml: 75, gTsp: 2, t: [80, 90], s: null, method: "Sift, add water and whisk with a bamboo chasen until a fine froth forms." },
+    hojicha: { label: "hojicha (roasted green tea)", brew: { g: 3, ml: 130, gTsp: 2, t: [100, 100], s: [30, 30], inf: "Serve immediately." },
+      src: { qty: ["kago", "fukujuen"], temp: ["kago", "fukujuen"], time: ["kago", "fukujuen"] } },
+    matcha: { label: "matcha", brew: { g: 1.7, ml: 75, gTsp: 2, serving: true, t: [80, 90], s: null, method: "One bowl: sift, add water and whisk with a bamboo chasen until a fine froth forms." },
       src: { qty: ["uji"], temp: ["uji", "horii"], time: ["uji"] } },
     white: { label: "white tea", brew: { g: 2.5, ml: 220, gTsp: 1.5, t: [75, 80], s: [300, 300], sLabel: "up to 5 min" },
       src: { qty: ["dilmah"], temp: ["w_silver"], time: ["w_silver"] } },
@@ -227,7 +229,7 @@ window.TEA_DATA = (function () {
       type: "green", country: "Japan", region: "Fukuoka (Yame) · Kyoto (Uji) · Kagoshima",
       origin: [{ name: "Yame", lat: 33.21194, lng: 130.55778 }, { name: "Uji", lat: 34.884, lng: 135.8 }],
       desc: "Japan's most prized leaf tea. The bushes are shaded for about three weeks before picking, which raises the amino acids (umami) and lowers bitterness. Brewed with a lot of leaf, little water and low temperatures. Yame produces the largest share of Japan's gyokuro, and Uji is its historic home.",
-      brew: { g: 10, ml: 65, gTsp: 1.7, t: [40, 60], s: [90, 150], inf: "Second infusion about 2/3 of the first time (Fukujuen)." },
+      brew: { g: 10, ml: 65, gTsp: 1.7, serving: true, t: [40, 60], s: [90, 150], inf: "Served in small cups: the amount is one serving, whatever your cup size. Second infusion about 2/3 of the first time (Fukujuen)." },
       src: { qty: ["uji"], temp: ["uji"], time: ["ippodo", "fukujuen"], origin: ["gjteaF", "uji"] },
       alts: [
         { src: "uji", text: "10 g (2 heaped tablespoons) with 60–70 ml at 40–60 °C; drinking alone: 5 g with 20–30 ml." },
@@ -243,7 +245,7 @@ window.TEA_DATA = (function () {
       type: "green", country: "Japan", region: "Kyoto (Uji)",
       origin: [{ name: "Uji", lat: 34.884, lng: 135.8 }],
       desc: "Shade-grown tencha leaf stone-ground to a fine powder and whisked into the water, so the whole leaf is drunk. Usucha is the thin, frothy everyday preparation; koicha is the thick ceremonial version.",
-      brew: { g: 1.7, ml: 75, gTsp: 2, t: [80, 90], s: null, method: "Sift, add water and whisk with a bamboo chasen until a fine froth forms." },
+      brew: { g: 1.7, ml: 75, gTsp: 2, serving: true, t: [80, 90], s: null, method: "One bowl: sift, add water and whisk with a bamboo chasen until a fine froth forms." },
       src: { qty: ["uji"], temp: ["uji", "horii"], time: ["uji"], origin: ["uji"] },
       alts: [
         { src: "uji", text: "About 1.7 g (2 chashaku scoops) with 70–80 ml at about 80 °C." },

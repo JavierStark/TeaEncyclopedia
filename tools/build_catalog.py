@@ -124,6 +124,7 @@ def tag_type(shop, ptype, tags):
 
 
 # ---------------------------------------------------------------- filters
+INSTANT_MIX = re.compile(r"\b(sweet|creamy)\b.*\bpowder\b|\blatte powder\b")
 NOT_TEA = re.compile(r"\b(teapot|tetera|kettle|hervidor|cup|cups|mug|taza|tazas|glass|vaso|infuser|infusor|filter|filtro|strainer|"
                      r"gift ?card|tarjeta regalo|subscription|suscripcion|book|libro|whisk|chasen|batidor|bowl|cuenco|chawan|gaiwan|"
                      r"kyusu|tea ?ware|teaware|spoon|cuchar|scoop|chashaku|tray|caddy only|canister|lata vacia|thermos|termo|bottle|botella|"
@@ -165,7 +166,7 @@ def detect_type(r):
     if "tagtype" in r:  # Shopify shops: the name decides when it can, then the shop's own type tags
         by_name = detect_type_text(r["name"], "")
         tt = r["tagtype"]
-        explicit = re.search(r"\b(black|green|white|yellow) tea\b|\boolong\b|\bpu ?erh\b|\bpu ?er\b|\brooibos\b|\bhoneybush\b", norm(r["name"]))
+        explicit = re.search(r"\b(black|green|white|yellow) tea(bags?)?\b|\boolong\b|\bpu ?erh\b|\bpu ?er\b|\brooibos\b|\bhoneybush\b", norm(r["name"]))
         if explicit or not tt:
             return by_name
         return None if tt == "herbal" else tt
@@ -398,8 +399,14 @@ GUIDE_BY_TYPE = {"green": "green", "white": "white", "yellow": "yellow", "oolong
 
 def guide_for(name, typ, place):
     n = norm(name)
-    if typ == "green" and "matcha" in n:
-        return "matcha"
+    # blends on genmaicha, bancha or kukicha brew like that tea (hotter than sencha): use the curated tea's values
+    for base, rx in (("genmaicha", r"\b(genmaicha|genmatcha)\b"), ("bancha", r"\bbancha\b"), ("kukicha", r"\bkukicha\b")):
+        if typ == "green" and re.search(rx, n):
+            return "tea:" + base
+    if typ == "green" and re.search(r"\b(matcha|powder|powdered|polvo)\b", n):
+        return "matcha"  # powdered teas (matcha, hojicha powder) are whisked, not steeped
+    if typ == "green" and re.search(r"\b(hojicha|houjicha|hoji cha)\b", n):
+        return "hojicha"  # roasted: boiling water and a short steep, not the sencha ratio
     if typ == "green" and (place and place["country"] == "Japan" or re.search(r"\b(sencha|gyokuro|bancha|kukicha|hojicha|genmaicha|tamaryokucha|shincha)\b", n)):
         return "green_jp"
     return GUIDE_BY_TYPE.get(typ, "black")
@@ -414,6 +421,8 @@ def main():
     for r in recs:
         r["name"] = re.sub(r"\s*\((teapot|cup) size[^)]*\)", "", r["name"])
         nm = norm(r["name"])
+        if INSTANT_MIX.search(nm):  # sweetened drink powders (Thai tea, latte, cocoa mixes) are not brewed tea
+            skipped.append(r["name"]); continue
         if NOT_TEA.search(" " + nm + " ") or HERBAL_ONLY.search(nm) and not re.search(r"rooibos|honeybush|te |tea|verde|green|negro|black", nm):
             skipped.append(r["name"]); continue
         typ = detect_type(r)
@@ -443,7 +452,7 @@ def main():
             target = plain if rx.startswith("^(") else wide
             if re.search(rx, target):
                 if flav and cid not in ("earl-grey", "masala-chai", "moroccan-mint", "jasmine"):
-                    break
+                    continue  # a flavoured product is not the plain tea, but may still be one of these classic blends
                 if cid != "jasmine" and SCENT_CLASSICS.search(nm):
                     break  # jasmine-scented white/oolong etc. are their own teas
                 matched = cid; break

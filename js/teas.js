@@ -182,8 +182,6 @@ window.TEA_DATA = (function () {
     { t: "Not resteeped: CTC, broken-leaf and bagged black tea is cut small to infuse fast, and gives up its flavour in one steep.", src: ["unileverCtc", "fernando2015"] }] };
   RE.noneHerbal = { how: "none", notes: [
     { t: "Not resteeped: herbal and fruit infusions are made as a single infusion of 5–10 minutes in freshly boiled water.", src: ["teeverband"] }] };
-  RE.noneFlavoured = { how: "none", notes: [
-    { t: "Not resteeped: no official body or producer gives a method for brewing flavoured teas again, and the added flavour is the first thing to fade.", src: [], gen: true }] };
   RE.noneMatcha = { how: "none", notes: [{ t: "Not resteeped: matcha is whisked and drunk whole, so no leaves are left to brew again.", src: ["maff"] }] };
   // Category-level copies: the teapot method applied beyond the teas it was written for is general guidance
   const asGeneral = (r) => Object.assign({}, r, {
@@ -618,7 +616,7 @@ window.TEA_DATA = (function () {
       type: "black", blend: true, country: "Blend", region: "Black tea scented with bergamot (Calabria, Italy)",
       origin: [{ name: "Bergamot — Calabria", lat: 38.11, lng: 15.65 }],
       desc: "Black tea flavoured with oil of bergamot, a citrus grown mainly on the Calabrian coast of Italy. Named after the 2nd Earl Grey.",
-      brew: { g: 2.5, ml: 220, gTsp: 2.5, t: [90, 98], s: [180, 240], inf: "With or without milk.", re: RE.noneFlavoured },
+      brew: { g: 2.5, ml: 220, gTsp: 2.5, t: [90, 98], s: [180, 240], inf: "With or without milk." },
       src: { qty: ["dilmah", "tia"], temp: ["tia"], time: ["tia"], origin: ["w_earl"] },
       general: ["qty"],
     },
@@ -836,6 +834,6 @@ window.TEA_DATA = (function () {
     },
   ];
 
-  const RE_NONE = { broken: RE.noneBroken, herbal: RE.noneHerbal, flavoured: RE.noneFlavoured, matcha: RE.noneMatcha };
+  const RE_NONE = { broken: RE.noneBroken, herbal: RE.noneHerbal, matcha: RE.noneMatcha };
   return { SOURCES, T, GEN, GUIDE, GRADES, RE_DEFAULT, RE_NONE };
 })();

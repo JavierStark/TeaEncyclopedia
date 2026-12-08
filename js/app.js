@@ -22,27 +22,31 @@
       brew: g.brew, src: Object.assign({ origin: [] }, g.src), general: ["qty", "temp", "time"],
     };
   });
-  // Resteeping for teas without their own figures. Not resteeped: flavoured blends (except jasmine-scented, which
-  // follow their base tea), CTC / broken-leaf / bagged and breakfast-style black teas, herbal infusions, matcha.
-  // Every other steeped tea takes the default for its kind of tea.
+  // Resteeping for teas without their own figures. Not resteeped: CTC / broken-leaf / bagged, breakfast-style, iced
+  // and chai black teas, herbal infusions, matcha. Every other steeped tea, flavoured blends included, takes the
+  // default for its kind of tea; a blend that mixes in a second base follows the base it is listed under.
   const { RE_NONE } = window.TEA_DATA;
   const RE_TYPE_WORD = { green: "green", white: "white", yellow: "yellow", oolong: "oolong", black: "black", dark: "dark (pu-erh)" };
-  const BROKEN_BLACK = /breakfast|afternoon|iced|decaf|blend|tea break|thai tea|CTC|BOP|bags?|chai/i;
+  const MIXED_BASE = /\b(white|green|black|oolong)( tea)? and (white|green|black|oolong)\b|\b(blanco|verde|negro) y (blanco|verde|negro)\b|\bmate\b|yerba|rooibos|honeybush|guayusa/i;
+  const BROKEN_BLEND = /breakfast|iced|thai tea|\bCTC\b|\bBOP|\bbags?\b|chai/i;
+  const BROKEN_BLACK = /breakfast|afternoon|iced|decaf|blend|tea break|thai tea|\bCTC\b|\bBOP|\bbags?\b|chai/i;
   curated.concat(listed).forEach((t) => {
     const names = [t.name, ...(t.names || []), ...(t.aka || [])].join(" ");
     let re = t.brew.re;
     if (t.listed) {
       if (!t.brew.s) re = RE_NONE.matcha;
       else if (t.type === "herbal") re = RE_NONE.herbal;
-      else if (t.blend && !/jasmine/i.test(names)) re = RE_NONE.flavoured;
-      else if (t.type === "black" && BROKEN_BLACK.test(t.name)) re = RE_NONE.broken;
+      else if (t.type === "black" && (t.blend ? BROKEN_BLEND : BROKEN_BLACK).test(t.name)) re = RE_NONE.broken;
     }
-    if (!re) {
-      const def = RE_DEFAULT[t.type];
-      if (!def) return;
-      re = def.how === "none" ? def : Object.assign({}, def, { notes: [{ t: t.blend
-        ? `This scented tea has no resteeping figures of its own, so it follows the general method for its base, ${RE_TYPE_WORD[t.type]} tea.`
-        : `No resteeping figures were found for this tea itself, so this is the general method for ${RE_TYPE_WORD[t.type]} teas.`, src: [], gen: true }, ...def.notes] });
+    const own = !t.listed && t.brew.re; // curated figures of its own
+    if (!re) re = RE_DEFAULT[t.type];
+    if (!re) return;
+    if (!own && re.how !== "none") {
+      re = Object.assign({}, re, { notes: [{ t: t.blend && MIXED_BASE.test(names)
+        ? `This blend mixes ${RE_TYPE_WORD[t.type]} tea with a second base and has no resteeping figures of its own, so it follows the general method for ${RE_TYPE_WORD[t.type]} tea, the base it is listed under. The added flavour may fade faster than the tea.`
+        : t.blend
+        ? `This flavoured tea has no resteeping figures of its own, so it follows the general method for its base, ${RE_TYPE_WORD[t.type]} tea. The added flavour may fade faster than the tea.`
+        : `No resteeping figures were found for this tea itself, so this is the general method for ${RE_TYPE_WORD[t.type]} teas.`, src: [], gen: true }, ...re.notes] });
     }
     if (re !== t.brew.re) t.brew = Object.assign({}, t.brew, { re });
   });

@@ -165,7 +165,6 @@ svg { display: block; }
 .label-foot { text-align: center; font-style: italic; font-size: .82rem; color: var(--ink-2); margin-top: 7px; }
 
 .toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 12px 0 4px; }
-.toolbar[hidden], .leafgrade[hidden] { display: none; }
 .seg { display: inline-flex; border: 1px solid var(--rule); overflow: hidden; }
 .seg.wrap { flex-wrap: wrap; }
 .seg button { border: 0; background: none; padding: 6px 12px; font-size: .9rem; cursor: pointer; }
@@ -339,12 +338,8 @@ dialog h2 { margin: 0 0 12px; font-size: 1.5rem; }
 .ichip b { font-family: var(--display); font-weight: 400; font-size: .95rem; line-height: 1.1; }
 .ichip i { font-size: .7rem; font-style: normal; opacity: .8; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .timer .ichip[aria-pressed="true"] { background: var(--cream); color: var(--indigo); border-color: var(--cream); }
-.ichip:focus-visible, .hd-tab:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.ichip:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .timer.idle { min-height: 0; flex: 0 0 auto; }
-.label-head .hd-tab { border: 0; background: none; color: inherit; font: inherit; letter-spacing: .2em; cursor: pointer; padding: 3px 2px; opacity: .55; }
-.label-head .hd-tab[aria-pressed="true"] { opacity: 1; text-decoration: underline; text-underline-offset: 4px; }
-.label-head .hd-sep { opacity: .55; }
-.label-head:has(.hd-tab) { gap: 6px; letter-spacing: .1em; }
 .re-notes .gen-mark { color: var(--gold); font-weight: 700; margin-left: 3px; }
 
 /* Tightening steps when a tea's first screen would run past the screen (set by fitView in app.js) */

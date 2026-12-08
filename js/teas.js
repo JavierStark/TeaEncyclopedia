@@ -98,21 +98,19 @@ window.TEA_DATA = (function () {
     nchu: { name: "Journal of Agriculture and Forestry 67(2), National Chung Hsing University (2020) — How many infusions Taiwanese oolongs give", url: "https://canr.nchu.edu.tw/upload/files/jaf/67-2-3%20%E7%83%8F%E9%BE%8D%E8%8C%B6%E6%AF%94%E7%83%8F%E9%BE%8D%E8%8C%B6%E8%80%90%E6%B3%A1%E7%A0%94%E7%A9%B6.pdf", kind: "study" },
     zhang2020: { name: "Scientific Reports 10 (2020) — Successive infusions of Wuyi rock tea (Da Hong Pao)", url: "https://doi.org/10.1038/s41598-020-57623-5", kind: "study" },
     peng2025: { name: "Foods 14, 2510 (2025) — Fourteen successive infusions of raw pu-erh (Bingdao)", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC12294966/", kind: "study" },
+    zimm2025: { name: "Heliyon 11 (2025) — “Let's have another cup of green tea!”: a 2nd infusion of 17 loose-leaf green teas", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC11908554/", kind: "study" },
+    hicks1996: { name: "Food Research International 29 (1996) — Caffeine over three successive brews of black, oolong and green tea", url: "https://doi.org/10.1016/0963-9969(96)00038-5", kind: "study" },
     fernando2015: { name: "Nutrition Journal 14 (2015) — Extraction from CTC black tea over brewing time", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC4520228/", kind: "study" },
   };
 
-  // Resteeping: brewing the same leaves again. Teas with their own sources get a plan here; every other steeped
-  // tea falls back to RE_DEFAULT for its kind (matcha is whisked, so it has none). Two kinds:
+  // Resteeping: brewing the same leaves again, at the same cup amount. Teas with their own sources get a plan here;
+  // every other steeped tea falls back to RE_DEFAULT for its kind (matcha is whisked, so it has none). Two kinds:
   //   same  the brew above, repeated: `steeps` are the 2nd, 3rd... infusions; `up` = °C hotter than the 1st brew,
-  //         `s` = seconds (0 = pour at once), `same` = as the 1st brew
-  //   pot   a teapot method with much more leaf (Chinese / Taiwanese style): `leaf` as shown on the card,
-  //         `t` water, `first` 1st infusion, `add` seconds added per later infusion, `count` infusions offered,
-  //         `rinseS` a timed rinse before the 1st infusion, `sched` seconds per infusion (instead of first/add)
+  //         `s` = seconds (0 = pour at once), `add` = seconds longer than the 1st brew, `same` = as the 1st brew
   //   none  not resteeped: `notes` say why
   // `gen` flags values that are general guidance (shown with *): `qty` (leaf), `temp`, `time`.
   // `notes` say what each source says, with its references.
   const UP_NOTE = { t: "“Slightly hotter” is shown here as 10 °C hotter per brew: pouring water from one vessel to another cools it by 5–10 °C.", src: ["maff"], gen: true };
-  const TW_POT = "Teapot method: first infusion about 60 s; for the 2nd, add hot or boiling water again, and steep each later infusion 15–20 s longer.";
   const RE = {
     sencha: { how: "same", n: "at least 3", steeps: [{ up: 10, s: [45, 45] }, { up: 20, s: [45, 45], gen: ["time"] }],
       notes: [
@@ -148,57 +146,49 @@ window.TEA_DATA = (function () {
         { t: "After the 2nd brew, throw the leaves away and use fresh ones.", src: ["kago"] }] },
     white: { how: "same", steeps: [{ s: [300, 300], sLabel: "up to 5 min" }],
       notes: [{ t: "Water below boiling (around 75–80 °C), up to 5 minutes per brew.", src: ["w_silver"] }] },
-    greenPot: { how: "pot", leaf: { val: "¼–⅓", unit: "pot", sub: "filled with leaf" }, t: [75, 80], first: [60, 60], add: [15, 20], count: 3,
-      notes: [{ t: "Green tea in a teapot: fill a quarter to a third of the pot with leaf (not more for tight leaf such as Longjing, or it cannot open), water cooled to 75–80 °C. " + TW_POT.replace("Teapot method: f", "F"), src: ["tbrsEdu"] }] },
-    oolongRolled: { how: "pot", leaf: { val: "¼–⅓", unit: "pot", sub: "rolled leaf" }, t: [100, 100], first: [60, 60], add: [15, 20], count: 6, n: "about 6",
+    green: { how: "same", n: "2", steeps: [{ same: true }],
+      notes: [{ t: "A 2nd cup with the same water and time still holds most of the first cup's catechins and caffeine (median 96% of EGCG, 83% of caffeine) and about half its theanine, the amino acid behind the sweet, savoury taste. Only two cups were tested.", src: ["zimm2025"] }] },
+    // Oolong at 2 g per 100 ml of boiling water, a cup-strength ratio: infusion times from the study
+    oolongRolled: { how: "same", n: "about 6", steeps: [90, 120, 150, 300, 600].map((x) => ({ s: [x, x] })),
+      notes: [{ t: "Brewed at cup strength (2 g per 100 ml of boiling water), rolled oolong gave 6 infusions: 2.5, 1.5, 2, 2.5, 5 and 10 min. The 1st runs longer while the balls open; the first 3 were the sweetest.", src: ["nchu"] }] },
+    oolongRoasted: { how: "same", n: "about 10", steeps: [90, 120, 150, 210, 300, 420, 600, 900, 1800].map((x) => ({ s: [x, x] })),
+      notes: [{ t: "Brewed at cup strength (2 g per 100 ml of boiling water), roasted oolong stayed sweet and mellow over 10 infusions: 2.5, 1.5, 2, 2.5, 3.5, 5, 7, 10, 15 and 30 min, as roasting leaves taste compounds that dissolve slowly. The 8th and 10th were noticeably weaker.", src: ["nchu"] }] },
+    black: { how: "same", n: "2", steeps: [{ add: 60, gen: ["time"] }],
       notes: [
-        { t: "Rolled oolong: fill a quarter to a third of the pot (overfilled, the balls cannot open and the tea turns bitter), boiling water. " + TW_POT.replace("Teapot method: f", "F"), src: ["tbrsEdu"] },
-        { t: "Lightly roasted rolled oolong is sweetest in the first 3 infusions and gives about 6. The first steep can run longer than the 2nd, while the balls open.", src: ["nchu"] }] },
-    oolong: { how: "pot", leaf: { val: "¼–⅔", unit: "pot", sub: "¼–⅓ rolled · ½–⅔ open leaf" }, t: [100, 100], first: [60, 60], add: [15, 20], count: 6,
-      notes: [{ t: "Oolong in a teapot: a quarter to a third of the pot for rolled leaf, a half to two thirds for open, twisted leaf; boiling water. " + TW_POT.replace("Teapot method: f", "F"), src: ["tbrsEdu"] }] },
-    beauty: { how: "pot", leaf: { val: "½–⅔", unit: "pot", sub: "open, fluffy leaf" }, t: [85, 90], first: [60, 60], add: [15, 20], count: 6,
+        { t: "Over three successive brews, about 69%, 23% and 8% of the caffeine came out in the 1st, 2nd and 3rd: a 2nd cup is lighter, and a 3rd is nearly spent.", src: ["hicks1996"] },
+        { t: "The 2nd cup is shown with the same water, 1 minute longer.", src: [], gen: true }] },
+    dark: { how: "same", n: "4 or more", steeps: [{ add: 60 }, { add: 120 }, { add: 180 }].map((x) => Object.assign(x, { gen: ["time"] })),
       notes: [
-        { t: "Oriental Beauty: fill half to two thirds of the pot, water cooled to 85–90 °C for a sweeter cup. " + TW_POT.replace("Teapot method: f", "F"), src: ["tbrsEdu"] },
-        { t: "The leaves can be steeped many times, each time a little longer.", src: ["w_dongfang"] }] },
-    dhp: { how: "pot", leaf: { val: "½–⅔", unit: "pot", sub: "open, twisted leaf" }, t: [100, 100], first: [60, 60], add: [15, 20], count: 9, n: "up to 9", gen: ["qty", "time"],
-      notes: [
-        { t: "Boiling water; it keeps its flavour for nine steepings, and some find the 3rd and 4th the best.", src: ["w_dhp"] },
-        { t: "Tested over 14 infusions: 4 to 10 are worthwhile depending on the grade, and about 70% of the caffeine comes out in the first 3.", src: ["zhang2020"] },
-        { t: "Leaf and times follow Taiwan's teapot method for open-leaf oolong. " + TW_POT, src: ["tbrsEdu"], gen: true }] },
-    blackPot: { how: "pot", leaf: { val: "⅕–¼", unit: "pot", sub: "whole leaf" }, t: [90, 95], first: [30, 40], add: [15, 20], count: 4, n: "3 to 4",
-      notes: [{ t: "Chinese-style method developed for whole-leaf black tea: fill a fifth to a quarter of the pot, 90–95 °C water, first infusion 30–40 s, each later one 15–20 s longer; 3 to 4 infusions.", src: ["tresBlack"] }] },
-    junchi: { how: "pot", leaf: { val: "7–8", unit: "g", sub: "small pot or gaiwan" }, t: [95, 100], first: [10, 15], add: [10, 10], count: 6, n: "until the taste turns bland",
-      notes: [{ t: "Gongfu method for Himalayan Imperial Black: 7–8 g of leaf, a quick rinse, pour after 10–15 s, then about 10 s longer each time until the taste turns bland.", src: ["junchi"] }] },
-    lapsang: { how: "pot", leaf: { val: "5", unit: "g", sub: "in 110 ml" }, first: [30, 60], count: 4, n: "several",
-      notes: [{ t: "Multiple infusions: 5 g in 110 ml, 30 s to 1 min each.", src: ["w_lapsang"] }] },
-    puerh: { how: "pot", leaf: { val: "5", unit: "g", sub: "in 110 ml" }, t: [100, 100], sched: [20, 30, 45, 60, 80, 100, 120], count: 7, n: "7",
-      rinseS: [2, 5],
-      notes: [
-        { t: "Raw pu-erh, 5 g in 110 ml of boiling water: 20, 30, 45, 60, 80, 100 and 120 s. It tastes best from the 3rd to the 7th infusion, so stop at 7.", src: ["peng2025"] },
-        { t: "A quick rinse of 2–5 s before the first infusion is common; good aged pu-erh gives many infusions.", src: ["w_puer"] },
-        { t: "Fully boiling water is typical for ripe and aged pu-erh.", src: ["w_gongfu"] }] },
+        { t: "Raw pu-erh gives many infusions: brewed 14 times in a study (with more leaf, 5 g in 110 ml), it was best from the 3rd to the 7th.", src: ["peng2025"] },
+        { t: "Later cups are shown with the same boiling water, each 1 minute longer.", src: [], gen: true },
+        { t: "A quick rinse of a few seconds before the first infusion is common; good aged pu-erh gives many infusions.", src: ["w_puer"] }] },
   };
   RE.noneBroken = { how: "none", notes: [
     { t: "Not resteeped: CTC, broken-leaf and bagged black tea is cut small to infuse fast, and gives up its flavour in one steep.", src: ["unileverCtc", "fernando2015"] }] };
   RE.noneHerbal = { how: "none", notes: [
     { t: "Not resteeped: herbal and fruit infusions are made as a single infusion of 5–10 minutes in freshly boiled water.", src: ["teeverband"] }] };
   RE.noneMatcha = { how: "none", notes: [{ t: "Not resteeped: matcha is whisked and drunk whole, so no leaves are left to brew again.", src: ["maff"] }] };
-  // Category-level copies: the teapot method applied beyond the teas it was written for is general guidance
+  // Category-level copies: a method applied beyond the teas it was written for is general guidance
   const asGeneral = (r) => Object.assign({}, r, {
     gen: ["qty", "temp", "time"], notes: r.notes.map((n) => Object.assign({}, n, { gen: true })),
     steeps: r.steeps && r.steeps.map((st) => Object.assign({}, st, { gen: ["temp", "time"] })),
   });
+  const withNote = (r, note) => Object.assign({}, r, { notes: [note, ...r.notes] });
   RE.whiteGen = asGeneral(RE.white);
-  RE.makaibari = Object.assign(asGeneral(RE.blackPot), {
-    notes: [{ t: "Second flush Darjeeling is ideal for multiple infusions; each brew brings out different notes.", src: ["makai"] }, ...asGeneral(RE.blackPot).notes] });
-  RE.puerhShou = Object.assign({}, RE.puerh, { gen: ["time"], notes: [
-    { t: "The times come from a study of raw pu-erh; ripe pu-erh is brewed the same way here.", src: [], gen: true }, ...RE.puerh.notes] });
-  RE.oolongRoasted = Object.assign({}, RE.oolongRolled, { count: 10, n: "about 10", notes: [RE.oolongRolled.notes[0],
-    { t: "Roasted rolled oolong stays sweet for about 10 infusions: roasting leaves taste compounds that dissolve slowly. The first steep can run longer than the 2nd, while the balls open.", src: ["nchu"] }] });
+  RE.greenGen = asGeneral(RE.green);
+  RE.blackGen = asGeneral(RE.black);
+  RE.oolong = asGeneral(RE.oolongRolled);
+  RE.beauty = withNote(RE.oolong, { t: "The leaves can be steeped many times, each time a little longer.", src: ["w_dongfang"] });
+  RE.dhp = withNote(asGeneral(RE.oolongRoasted), { t: "Boiling water; it keeps its flavour for nine steepings, and some find the 3rd and 4th the best. In a study of 14 infusions, 4 to 10 were worthwhile depending on the grade, and about 70% of the caffeine came out in the first 3.", src: ["w_dhp", "zhang2020"] });
+  RE.makaibari = withNote(RE.blackGen, { t: "Second flush Darjeeling is ideal for multiple infusions; each brew brings out different notes.", src: ["makai"] });
+  RE.junchi = withNote(RE.blackGen, { t: "The producer brews it many times over, until the taste turns bland.", src: ["junchi"] });
+  RE.lapsang = withNote(RE.blackGen, { t: "Suited to multiple infusions.", src: ["w_lapsang"] });
+  RE.puerh = RE.dark;
+  RE.puerhShou = withNote(RE.dark, { t: "The study was on raw pu-erh; ripe pu-erh is brewed the same way here.", src: [], gen: true });
   // Default per kind of tea, for every steeped tea without its own resteeping figures (flagged as general)
   const RE_DEFAULT = {
-    green: asGeneral(RE.greenPot), white: RE.whiteGen, yellow: asGeneral(RE.greenPot), oolong: asGeneral(RE.oolong),
-    black: asGeneral(RE.blackPot), dark: asGeneral(RE.puerh), herbal: RE.noneHerbal,
+    green: RE.greenGen, white: RE.whiteGen, yellow: RE.greenGen, oolong: RE.oolong,
+    black: RE.blackGen, dark: asGeneral(RE.dark), herbal: RE.noneHerbal,
   };
 
   // Category-level guidance reused where no tea-specific figure exists (flagged in the UI)
@@ -210,9 +200,9 @@ window.TEA_DATA = (function () {
   // Brewing guideline per kind of tea, for teas without their own curated entry (list built by
   // tools/build_catalog.py into js/catalog.js). Always shown as general guidance, never as tea-specific.
   const GUIDE = {
-    black: { label: "black tea", brew: { g: 2.5, ml: 220, gTsp: 2.5, t: [90, 98], s: [180, 300], re: asGeneral(RE.blackPot) },
+    black: { label: "black tea", brew: { g: 2.5, ml: 220, gTsp: 2.5, t: [90, 98], s: [180, 300], re: RE.blackGen },
       src: { qty: ["dilmah", "tia"], temp: ["tia"], time: ["dilmah"] } },
-    green: { label: "green tea", brew: { g: 2.5, ml: 220, gTsp: 2.5, t: [75, 80], s: [120, 120], re: asGeneral(RE.greenPot) },
+    green: { label: "green tea", brew: { g: 2.5, ml: 220, gTsp: 2.5, t: [75, 80], s: [120, 120], re: RE.greenGen },
       src: { qty: ["dilmah"], temp: ["dilmah", "tia"], time: ["dilmah"] } },
     green_jp: { label: "Japanese green tea (sencha style)", brew: { g: 3, ml: 60, gTsp: 1.7, t: [70, 80], s: [60, 90], re: RE.sencha },
       src: { qty: ["uji", "fukujuen"], temp: ["kago", "uji"], time: ["kago"] } },
@@ -222,11 +212,11 @@ window.TEA_DATA = (function () {
       src: { qty: ["uji"], temp: ["uji", "horii"], time: ["uji"] } },
     white: { label: "white tea", brew: { g: 2.5, ml: 220, gTsp: 1.5, t: [75, 80], s: [300, 300], sLabel: "up to 5 min", re: RE.whiteGen },
       src: { qty: ["dilmah"], temp: ["w_silver"], time: ["w_silver"] } },
-    yellow: { label: "yellow tea", brew: { g: 2.5, ml: 220, gTsp: 1.5, t: [75, 75], s: [120, 120], re: asGeneral(RE.greenPot) },
+    yellow: { label: "yellow tea", brew: { g: 2.5, ml: 220, gTsp: 1.5, t: [75, 75], s: [120, 120], re: RE.greenGen },
       src: { qty: ["dilmah"], temp: ["dilmah"], time: ["dilmah"] } },
-    oolong: { label: "oolong", brew: { g: 2.5, ml: 220, gTsp: 3, t: [85, 95], s: [120, 300], re: asGeneral(RE.oolong) },
+    oolong: { label: "oolong", brew: { g: 2.5, ml: 220, gTsp: 3, t: [85, 95], s: [120, 300], re: RE.oolong },
       src: { qty: ["dilmah"], temp: ["dilmah", "tbrs"], time: ["dilmah", "tia"] } },
-    dark: { label: "pu-erh / dark tea", brew: { g: 2.5, ml: 220, gTsp: 3, t: [100, 100], s: [300, 300], sLabel: "up to 5 min", re: asGeneral(RE.puerh) },
+    dark: { label: "pu-erh / dark tea", brew: { g: 2.5, ml: 220, gTsp: 3, t: [100, 100], s: [300, 300], sLabel: "up to 5 min", re: asGeneral(RE.dark) },
       src: { qty: ["dilmah"], temp: ["w_puer"], time: ["w_puer"] } },
     rooibos: { label: "rooibos / honeybush", brew: { g: 2.5, ml: 220, gTsp: 2.5, t: [100, 100], s: [180, 300] },
       src: { qty: ["tiaInf", "tia"], temp: ["tiaFaq"], time: ["tiaInf", "tia"] } },
@@ -426,7 +416,7 @@ window.TEA_DATA = (function () {
       origin: [{ name: "Chamong Tea Garden", lat: 26.957435, lng: 88.153343 }],
       alt: "1,150–1,850 m", season: "First flush · spring (March–April)",
       desc: "Spring harvest from Chamong, a Darjeeling garden founded in 1871 and certified organic, part of the Chamong group of thirteen Darjeeling estates (100% China-variety bushes). First flushes are lightly oxidised: pale golden liquor with floral, green and fresh notes. OP (Orange Pekoe) is a whole-leaf grade.",
-      brew: { g: 2.5, ml: 240, gTsp: 2.5, t: [85, 90], s: [120, 180], inf: "Drink without milk.", re: asGeneral(RE.blackPot) },
+      brew: { g: 2.5, ml: 240, gTsp: 2.5, t: [85, 90], s: [120, 180], inf: "Drink without milk.", re: RE.blackGen },
       src: { qty: ["makai"], temp: ["w_darj", "dilmah"], time: ["w_darj"], origin: ["w_chamong", "chamong", "tbi"] },
       alts: [
         { src: "makai", text: "Makaibari (Darjeeling producer): about 1 teaspoon (2–3 g) per 240 ml cup. Their 90–95 °C / 3–5 min refers to second flush." },
@@ -442,7 +432,7 @@ window.TEA_DATA = (function () {
       origin: [{ name: "Badamtam Tea Estate", lat: 27.0944, lng: 88.2997 }],
       alt: "305–1,830 m", season: "First flush · spring (March–April)",
       desc: "A Goodricke-owned estate in the Lebong valley, about 17 km from Darjeeling town, known especially for its first flush teas. Bright, flowery and brisk.",
-      brew: { g: 2.5, ml: 240, gTsp: 2.5, t: [85, 90], s: [120, 180], inf: "Drink without milk.", re: asGeneral(RE.blackPot) },
+      brew: { g: 2.5, ml: 240, gTsp: 2.5, t: [85, 90], s: [120, 180], inf: "Drink without milk.", re: RE.blackGen },
       src: { qty: ["makai"], temp: ["w_darj"], time: ["w_darj"], origin: ["w_badam", "tbi"] },
       alts: [
         { src: "w_darj", text: "First flushes: 85–90 °C, 2–3 min." },
@@ -456,7 +446,7 @@ window.TEA_DATA = (function () {
       origin: [{ name: "Singell Tea Estate, Kurseong (approx.)", lat: 26.89, lng: 88.28 }],
       season: "First flush · spring 2026 (March–April)",
       desc: "Organic first flush from the Singell estate on the slopes below Kurseong, in the southern part of the Darjeeling GI region. First flushes are the year's first spring picking: light, green-leaning, flowery and brisk.",
-      brew: { g: 2.5, ml: 240, gTsp: 2.5, t: [85, 90], s: [120, 180], inf: "Drink without milk.", re: asGeneral(RE.blackPot) },
+      brew: { g: 2.5, ml: 240, gTsp: 2.5, t: [85, 90], s: [120, 180], inf: "Drink without milk.", re: RE.blackGen },
       src: { qty: ["makai"], temp: ["w_darj"], time: ["w_darj"], origin: ["tbi", "w_darj"] },
       alts: [
         { src: "w_darj", text: "First flushes: 85–90 °C, 2–3 min." },
@@ -480,7 +470,7 @@ window.TEA_DATA = (function () {
       type: "black", country: "India", region: "Assam — Brahmaputra valley (Upper Assam)",
       origin: [{ name: "Dibrugarh, Upper Assam", lat: 27.48, lng: 94.91 }],
       desc: "Whole-leaf black tea from the low, hot Brahmaputra valley, made from the native assamica variety. Malty, full-bodied and brisk; takes milk well.",
-      brew: { g: 2.5, ml: 220, gTsp: 2.5, t: [90, 98], s: [180, 240], inf: "With or without milk.", re: asGeneral(RE.blackPot) },
+      brew: { g: 2.5, ml: 220, gTsp: 2.5, t: [90, 98], s: [180, 240], inf: "With or without milk.", re: RE.blackGen },
       src: { qty: ["dilmah", "tia"], temp: ["tia"], time: ["tia"], origin: ["w_assam"] },
       general: ["qty"],
     },
@@ -501,7 +491,7 @@ window.TEA_DATA = (function () {
       origin: [{ name: "Nilgiri Hills", lat: 11.375, lng: 76.758 }],
       alt: "around 2,000 m (average elevation of the range)",
       desc: "High-grown South Indian black tea. Bright, fragrant and smooth, with a clean finish; good both hot and iced.",
-      brew: { g: 2.5, ml: 220, gTsp: 2.5, t: [90, 98], s: [180, 300], re: asGeneral(RE.blackPot) },
+      brew: { g: 2.5, ml: 220, gTsp: 2.5, t: [90, 98], s: [180, 300], re: RE.blackGen },
       src: { qty: ["dilmah", "tia"], temp: ["tia"], time: ["dilmah"], origin: ["w_nilgiri"] },
       general: ["qty", "temp", "time"],
     },
@@ -528,7 +518,7 @@ window.TEA_DATA = (function () {
       origin: [{ name: "Nuwara Eliya", lat: 6.96667, lng: 80.76667 }],
       alt: "above 1,800 m (over 6,000 ft)",
       desc: "Sri Lanka's highest tea region. Light, bright, delicately floral 'champagne of Ceylon' teas.",
-      brew: { g: 2.5, ml: 220, gTsp: 2.5, t: [85, 85], s: [180, 180], re: asGeneral(RE.blackPot) },
+      brew: { g: 2.5, ml: 220, gTsp: 2.5, t: [85, 85], s: [180, 180], re: RE.blackGen },
       src: { qty: ["dilmah"], temp: ["dilmah"], time: ["dilmah"], origin: ["pct", "w_nuwara"] },
       general: ["time"],
       alts: [{ src: "dilmah", text: "Light, floral high-grown teas: 85 °C. Black tea: 3 min normal, 5 min strong." }],
@@ -540,7 +530,7 @@ window.TEA_DATA = (function () {
       origin: [{ name: "Kandy", lat: 7.2906, lng: 80.6337 }],
       alt: "600–1,200 m (2,000–4,000 ft)",
       desc: "Mid-grown tea from Sri Lanka's oldest growing district. Full, coppery and strong; good with milk.",
-      brew: { g: 2.5, ml: 220, gTsp: 2.5, t: [90, 95], s: [180, 300], re: asGeneral(RE.blackPot) },
+      brew: { g: 2.5, ml: 220, gTsp: 2.5, t: [90, 95], s: [180, 300], re: RE.blackGen },
       src: { qty: ["dilmah"], temp: ["dilmah"], time: ["dilmah"], origin: ["pct"] },
       general: ["temp", "time"],
       alts: [{ src: "dilmah", text: "Black tea: 90–95 °C; 3 min normal, 5 min strong." }],
@@ -551,7 +541,7 @@ window.TEA_DATA = (function () {
       type: "black", country: "Sri Lanka", region: "Uva Province",
       origin: [{ name: "Uva (Badulla)", lat: 6.9934, lng: 81.055 }],
       desc: "From the eastern slopes of the central hills. The dry seasonal winds give Uva teas a distinctive brisk, mellow character.",
-      brew: { g: 2.5, ml: 220, gTsp: 2.5, t: [90, 98], s: [180, 180], inf: "With or without milk.", re: asGeneral(RE.blackPot) },
+      brew: { g: 2.5, ml: 220, gTsp: 2.5, t: [90, 98], s: [180, 180], inf: "With or without milk.", re: RE.blackGen },
       src: { qty: ["dilmah", "tia"], temp: ["tia"], time: ["tia"], origin: ["pct"] },
       general: ["qty"],
     },
@@ -561,7 +551,7 @@ window.TEA_DATA = (function () {
       type: "black", country: "Sri Lanka", region: "Central Province — Dimbula (western slopes)",
       origin: [{ name: "Dimbula (Talawakele)", lat: 6.937, lng: 80.658 }],
       desc: "High-grown teas from the western slopes, shaped by the south-west monsoon. Crisp, refreshing and full-flavoured.",
-      brew: { g: 2.5, ml: 220, gTsp: 2.5, t: [90, 98], s: [180, 240], inf: "With or without milk.", re: asGeneral(RE.blackPot) },
+      brew: { g: 2.5, ml: 220, gTsp: 2.5, t: [90, 98], s: [180, 240], inf: "With or without milk.", re: RE.blackGen },
       src: { qty: ["dilmah", "tia"], temp: ["tia"], time: ["tia"], origin: ["pct"] },
       general: ["qty"],
     },
@@ -572,7 +562,7 @@ window.TEA_DATA = (function () {
       origin: [{ name: "Ruhuna (Deniyaya)", lat: 6.343, lng: 80.558 }],
       alt: "low-lying (below 600 m)",
       desc: "Low-grown teas from the south of the island. Large black leaves and a heavy, sweet, malty cup.",
-      brew: { g: 2.5, ml: 220, gTsp: 2.5, t: [90, 95], s: [180, 300], re: asGeneral(RE.blackPot) },
+      brew: { g: 2.5, ml: 220, gTsp: 2.5, t: [90, 95], s: [180, 300], re: RE.blackGen },
       src: { qty: ["dilmah"], temp: ["dilmah"], time: ["dilmah"], origin: ["pct"] },
       general: ["temp", "time"],
     },
@@ -649,7 +639,7 @@ window.TEA_DATA = (function () {
       type: "yellow", country: "China", region: "Hunan — Junshan Island, Dongting Lake (Yueyang)",
       origin: [{ name: "Junshan Island", lat: 29.355, lng: 113.0025 }],
       desc: "One of China's rare yellow teas: buds gently 'smothered' (menhuang) after fixing, which mellows the green-tea grassiness into a soft, sweet cup. Grown on a small island in Dongting Lake.",
-      brew: { g: 2.5, ml: 220, gTsp: 1.5, t: [75, 75], s: [120, 120], re: asGeneral(RE.greenPot) },
+      brew: { g: 2.5, ml: 220, gTsp: 1.5, t: [75, 75], s: [120, 120], re: RE.greenGen },
       src: { qty: ["dilmah"], temp: ["dilmah"], time: ["dilmah"], origin: ["w_junshan"] },
       general: ["qty", "temp", "time"],
       note: "No tea-specific brewing source found; the values shown are the general guideline for green tea.",
@@ -662,7 +652,7 @@ window.TEA_DATA = (function () {
       type: "green", country: "China", region: "Zhejiang — West Lake, Hangzhou",
       origin: [{ name: "West Lake, Hangzhou", lat: 30.24, lng: 120.12 }],
       desc: "China's most famous green tea, pan-fired and pressed flat by hand. Sweet, nutty (chestnut-like) and fresh, with a yellow-green infusion; good over several infusions.",
-      brew: { g: 2.5, ml: 220, gTsp: 2, t: [75, 80], s: [120, 120], re: asGeneral(RE.greenPot) },
+      brew: { g: 2.5, ml: 220, gTsp: 2, t: [75, 80], s: [120, 120], re: RE.greenGen },
       src: { qty: ["dilmah"], temp: ["dilmah", "tia"], time: ["dilmah"], origin: ["w_longjing"] },
       general: ["qty", "temp", "time"],
     },
@@ -672,7 +662,7 @@ window.TEA_DATA = (function () {
       type: "green", country: "China", region: "Jiangsu — Dongting Mountains, Suzhou",
       origin: [{ name: "Dongting Mountains, Suzhou", lat: 31.08, lng: 120.42 }],
       desc: "Tiny, tightly spiralled downy leaves from the hills on Lake Tai, grown among fruit trees. Fruity, floral and delicate.",
-      brew: { g: 2.5, ml: 220, gTsp: 2.5, t: [75, 80], s: [120, 120], re: asGeneral(RE.greenPot) },
+      brew: { g: 2.5, ml: 220, gTsp: 2.5, t: [75, 80], s: [120, 120], re: RE.greenGen },
       src: { qty: ["dilmah"], temp: ["dilmah", "tia"], time: ["dilmah"], origin: ["w_biluochun"] },
       general: ["qty", "temp", "time"],
     },
@@ -682,7 +672,7 @@ window.TEA_DATA = (function () {
       type: "green", country: "China", region: "Anhui — Huangshan (Fuxi town, Huizhou district)",
       origin: [{ name: "Huangshan", lat: 30.13, lng: 118.17 }],
       desc: "Spring green tea from the misty Yellow Mountains: slender, downy leaf-and-bud sets with a sweet, orchid-like aroma.",
-      brew: { g: 2.5, ml: 220, gTsp: 2, t: [75, 80], s: [120, 120], re: asGeneral(RE.greenPot) },
+      brew: { g: 2.5, ml: 220, gTsp: 2, t: [75, 80], s: [120, 120], re: RE.greenGen },
       src: { qty: ["dilmah"], temp: ["dilmah", "tia"], time: ["dilmah"], origin: ["chinaculture", "w_maofeng"] },
       general: ["qty", "temp", "time"],
     },
@@ -692,7 +682,7 @@ window.TEA_DATA = (function () {
       type: "green", country: "China", region: "Zhejiang — Pingshui (Shaoxing)",
       origin: [{ name: "Pingshui, Shaoxing", lat: 29.93, lng: 120.48 }],
       desc: "Green tea rolled into small, tight pellets that unfurl in the water. Strong, slightly smoky; the classic base for Maghrebi mint tea.",
-      brew: { g: 3, ml: 150, gTsp: 3, t: [70, 80], s: [180, 240], re: asGeneral(RE.greenPot) },
+      brew: { g: 3, ml: 150, gTsp: 3, t: [70, 80], s: [180, 240], re: RE.greenGen },
       src: { qty: ["w_gunpowder"], temp: ["w_gunpowder"], time: ["tia"], origin: ["w_gunpowder"] },
       alts: [
         { src: "w_gunpowder", text: "1 teaspoon per 150 ml, 70–80 °C, about one minute (first and second brews)." },
@@ -705,7 +695,7 @@ window.TEA_DATA = (function () {
       type: "green", country: "China", region: "Zhejiang — Taishun County (originally Jiangxi)",
       origin: [{ name: "Taishun County", lat: 27.56, lng: 119.72 }],
       desc: "Green tea rolled into curved 'eyebrow' shapes. Plum-like, slightly tart and buttery.",
-      brew: { g: 2.5, ml: 220, gTsp: 2.5, t: [75, 80], s: [120, 120], re: asGeneral(RE.greenPot) },
+      brew: { g: 2.5, ml: 220, gTsp: 2.5, t: [75, 80], s: [120, 120], re: RE.greenGen },
       src: { qty: ["dilmah"], temp: ["dilmah", "tia"], time: ["dilmah"], origin: ["w_chunmee"] },
       general: ["qty", "temp", "time"],
     },
@@ -716,7 +706,7 @@ window.TEA_DATA = (function () {
       origin: [{ name: "Fuzhou", lat: 26.07, lng: 119.3 }],
       alt: "600–1,000 m (tea gardens)",
       desc: "Green tea scented by layering it with fresh jasmine blossoms, often several times. Fuzhou is the traditional centre of jasmine tea making.",
-      brew: { g: 2.5, ml: 220, gTsp: 2.5, t: [80, 80], s: [120, 180], re: asGeneral(RE.greenPot) },
+      brew: { g: 2.5, ml: 220, gTsp: 2.5, t: [80, 80], s: [120, 180], re: RE.greenGen },
       src: { qty: ["dilmah"], temp: ["tia"], time: ["tia"], origin: ["w_jasmine"] },
       general: ["qty", "temp"],
     },
@@ -728,7 +718,7 @@ window.TEA_DATA = (function () {
       type: "oolong", country: "China", region: "Fujian — Anxi County",
       origin: [{ name: "Anxi County", lat: 25.05, lng: 118.183 }],
       desc: "Rolled, lightly oxidised oolong from southern Fujian. Floral (orchid), creamy and long-lasting over many infusions.",
-      brew: { g: 2.5, ml: 220, gTsp: 4, t: [90, 95], s: [180, 300], re: asGeneral(RE.oolongRolled) },
+      brew: { g: 2.5, ml: 220, gTsp: 4, t: [90, 95], s: [180, 300], re: RE.oolong },
       src: { qty: ["dilmah"], temp: ["w_tgy"], time: ["tia"], origin: ["w_tgy", "w_anxi"] },
       general: ["qty", "time"],
     },
@@ -795,7 +785,7 @@ window.TEA_DATA = (function () {
       type: "black", country: "China", region: "Anhui — Qimen County",
       origin: [{ name: "Qimen County", lat: 29.854, lng: 117.717 }],
       desc: "A famous Chinese black tea, with a winey, fruity, slightly smoky 'Keemun aroma'; a traditional component of English breakfast blends.",
-      brew: { g: 2.5, ml: 220, gTsp: 2.5, t: [90, 95], s: [180, 300], re: asGeneral(RE.blackPot) },
+      brew: { g: 2.5, ml: 220, gTsp: 2.5, t: [90, 95], s: [180, 300], re: RE.blackGen },
       src: { qty: ["dilmah"], temp: ["dilmah"], time: ["dilmah"], origin: ["w_keemun", "w_qimen"] },
       general: ["qty", "temp", "time"],
     },
@@ -805,7 +795,7 @@ window.TEA_DATA = (function () {
       type: "black", country: "China", region: "Yunnan — Fengqing",
       origin: [{ name: "Fengqing, Lincang", lat: 24.58, lng: 99.93 }],
       desc: "Yunnan black tea made from large-leaf assamica bushes. Golden buds, malty-sweet with notes of honey and cocoa.",
-      brew: { g: 2.5, ml: 220, gTsp: 2.5, t: [90, 95], s: [180, 300], re: asGeneral(RE.blackPot) },
+      brew: { g: 2.5, ml: 220, gTsp: 2.5, t: [90, 95], s: [180, 300], re: RE.blackGen },
       src: { qty: ["dilmah"], temp: ["dilmah"], time: ["dilmah"], origin: ["w_dianhong"] },
       general: ["qty", "temp", "time"],
     },

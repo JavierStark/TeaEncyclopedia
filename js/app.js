@@ -42,11 +42,12 @@
     if (!re) re = RE_DEFAULT[t.type];
     if (!re) return;
     if (!own && re.how !== "none") {
+      const kind = (t.guide && t.guide.label) || `${RE_TYPE_WORD[t.type]} tea`; // the guideline the tea follows
       re = Object.assign({}, re, { notes: [{ t: t.blend && MIXED_BASE.test(names)
-        ? `This blend mixes ${RE_TYPE_WORD[t.type]} tea with a second base and has no resteeping figures of its own, so it follows the general method for ${RE_TYPE_WORD[t.type]} tea, the base it is listed under. The added flavour may fade faster than the tea.`
+        ? `This blend mixes ${RE_TYPE_WORD[t.type]} tea with a second base and has no resteeping figures of its own, so it follows the general method for ${kind}, the base it is listed under. The added flavour may fade faster than the tea.`
         : t.blend
-        ? `This flavoured tea has no resteeping figures of its own, so it follows the general method for its base, ${RE_TYPE_WORD[t.type]} tea. The added flavour may fade faster than the tea.`
-        : `No resteeping figures were found for this tea itself, so this is the general method for ${RE_TYPE_WORD[t.type]} teas.`, src: [], gen: true }, ...re.notes] });
+        ? `This flavoured tea has no resteeping figures of its own, so it follows the general method for its base, ${kind}. The added flavour may fade faster than the tea.`
+        : `No resteeping figures were found for this tea itself, so this is the general method for ${kind}.`, src: [], gen: true }, ...re.notes] });
     }
     if (re !== t.brew.re) t.brew = Object.assign({}, t.brew, { re });
   });
@@ -399,38 +400,27 @@
   }
 
   // ---------- Resteeping (later infusions of the same leaves) ----------
-  // style "cup": the main brew, then re.steeps ("same" plans only). style "pot": the teapot plan's own infusions.
+  // The same leaves at the same cup amount: the main brew, then re.steeps (2nd, 3rd ...)
   const ORD = (i) => ["1st", "2nd", "3rd"][i] || `${i + 1}th`;
-  function infusions(tea, style) {
+  function infusions(tea) {
     const b = tea.brew, re = b.re;
-    if (!re || re.how === "none") return [];
-    if (style === "pot") {
-      if (re.how !== "pot") return [];
-      const t = re.t || b.t, gen = re.gen || [];
-      const rinse = re.rinseS ? [{ label: "Rinse", rinse: true, t, s: re.rinseS, gen }] : [];
-      return rinse.concat(Array.from({ length: re.count || 5 }, (_, i) => ({
-        label: ORD(i), t, gen,
-        s: re.sched ? [re.sched[i], re.sched[i]] : re.add ? [re.first[0] + i * re.add[0], re.first[1] + i * re.add[1]] : re.first,
-      })));
-    }
-    const first = { label: ORD(0), t: b.t, s: b.s, sLabel: b.sLabel, gen: [] };
-    if (re.how !== "same") return [first];
+    if (!re || re.how !== "same") return [];
     const up = (d) => b.t.map((x) => Math.min(100, x + d));
+    const first = { label: ORD(0), t: b.t, s: b.s, sLabel: b.sLabel, gen: [] };
     return [first].concat(re.steeps.map((st, i) => ({
-      label: ORD(i + 1), t: st.t || up(st.up || 0), s: st.same ? b.s : st.s, sLabel: st.same ? b.sLabel : st.sLabel,
+      label: ORD(i + 1), t: st.t || up(st.up || 0),
+      s: st.same ? b.s : st.add ? b.s.map((x) => x + st.add) : st.s, sLabel: st.same ? b.sLabel : st.sLabel,
       gen: [...(st.gen || []), ...(st.up ? ["temp"] : [])],
     })));
   }
-  // The tea as shown for one infusion: water, time, leaf and * flags of that infusion
-  function withInfusion(tea, style, i) {
-    const re = tea.brew.re;
-    if (!re || re.how === "none" || (style === "cup" && i === 0)) return tea;
-    const inf = infusions(tea, style)[i];
+  // The tea as shown for one infusion: water, time and * flags of that infusion (the leaf stays as in the 1st)
+  function withInfusion(tea, i) {
+    const inf = i > 0 && infusions(tea)[i];
     if (!inf) return tea;
     const brew = Object.assign({}, tea.brew, { t: inf.t, s: inf.s || null, sLabel: inf.sLabel || null, now: inf.s === 0 });
     const general = new Set([...(tea.listed ? ["qty", "temp", "time"] : []), ...inf.gen]);
-    if (style === "cup") (tea.general || []).filter((f) => f === "qty").forEach((f) => general.add(f));
-    return Object.assign({}, tea, { brew, general: [...general], leafStat: style === "pot" ? re.leaf : null });
+    (tea.general || []).filter((f) => f === "qty").forEach((f) => general.add(f));
+    return Object.assign({}, tea, { brew, general: [...general] });
   }
   // Food safety between infusions: no agency covers wet leaves, so this follows the 2-hour room-temperature rule
   const RE_SAFETY = { t: "Finish a session within about 2 hours, and throw the leaves away rather than keeping them wet overnight: brewed tea left at room temperature can grow bacteria, and boiling water does not kill them all.", src: ["nasaTea"], gen: true };
@@ -540,9 +530,9 @@
   function renderDetail(tea) {
     const fav = isFav(tea.id);
     const leafOK = leafGradeApplies(tea);
-    let leaf = "whole", style = "cup", inf = 0; // leaf grade; cup or teapot; which infusion
+    let leaf = "whole", inf = 0; // leaf grade; which infusion
     const re = tea.brew.re;
-    const cur = () => (leaf === "broken" ? withLeaf(tea, leaf) : withInfusion(tea, style, inf));
+    const cur = () => (leaf === "broken" ? withLeaf(tea, leaf) : withInfusion(tea, inf));
     const usage = sourceUsage(tea, leafOK);
     const num = Object.fromEntries(usage.map((u) => [u.id, u.n]));
     const refs = (ids) => (ids || []).map((id) => num[id]).filter(Boolean).sort((a, b) => a - b).map((n) => `<a href="#src-${n}" class="ref">[${n}]</a>`).join("");
@@ -643,16 +633,12 @@
 
     const renderStats = () => {
       const tv = cur(), gen = new Set(tv.general || []);
-      const q = tv.leafStat || qtyParts(tv), t = tempParts(tv), s = timeParts(tv);
-      const potTabs = re && re.how === "pot";
-      const item = re && (style === "pot" || (inf > 0 && leaf !== "broken")) ? infusions(tea, style)[inf] : null;
-      const head = potTabs
-        ? ["cup", "pot"].map((v) => `<button type="button" class="hd-tab" value="${v}" aria-pressed="${v === style}">${v === "cup" ? "Cup" : "Teapot · resteep"}</button>`).join('<span class="hd-sep" aria-hidden="true">·</span>')
-        : item ? `${item.label}${item.rinse ? "" : " infusion"}` : "Brewing";
+      const q = qtyParts(tv), t = tempParts(tv), s = timeParts(tv);
+      const head = inf > 0 && leaf !== "broken" ? `${ORD(inf)} infusion · same leaves` : "Brewing";
       const star = (f) => (gen.has(f) ? '<span class="gen" title="General guideline">*</span>' : "");
       app.querySelector("#statsBox").innerHTML = `
         <div class="label-card">
-        <div class="label-head"${potTabs ? ' role="group" aria-label="Brewing style"' : ""}>${head}</div>
+        <div class="label-head">${head}</div>
         <div class="stats">
           <div class="stat">${star("qty")}<div class="lbl">Leaf</div><div class="val">${esc(q.val)}<small> ${esc(q.unit)}</small></div><div class="sub">${esc(q.sub)}</div></div>
           <div class="stat">${star("temp")}<div class="lbl">Water</div><div class="val">${esc(t.val)}<small>${esc(t.unit)}</small></div><div class="sub">${esc(t.sub)}</div></div>
@@ -661,12 +647,12 @@
         ${tea.region ? `<div class="label-foot">${esc(tea.region)}</div>` : ""}
         </div>`;
     };
-    // Infusion buttons (1st, 2nd ... or Rinse, 1st ...) sit at the top of the timer, so the first screen still fits
+    // Infusion buttons (1st, 2nd ...) sit at the top of the timer, so the first screen still fits
     const chipsHtml = () => {
-      if (!re || re.how === "none" || (re.how === "pot" && style !== "pot") || (style === "cup" && leaf === "broken")) return "";
-      return `<div class="ichips" role="group" aria-label="Infusion">${infusions(tea, style).map((x, i) => {
+      if (leaf === "broken" || infusions(tea).length < 2) return "";
+      return `<div class="ichips" role="group" aria-label="Infusion">${infusions(tea).map((x, i) => {
         const tm = x.s === 0 ? "pour" : x.sLabel ? x.sLabel.replace(/^up to /, "≤ ") : fmtRange(x.s);
-        return `<button type="button" class="ichip" value="${i}" aria-pressed="${i === inf}" aria-label="${x.label}${x.rinse ? "" : " infusion"}, ${esc(tm)}"><b>${x.label}</b><i>${esc(tm)}</i></button>`;
+        return `<button type="button" class="ichip" value="${i}" aria-pressed="${i === inf}" aria-label="${x.label} infusion, ${esc(tm)}"><b>${x.label}</b><i>${esc(tm)}</i></button>`;
       }).join("")}</div>`;
     };
     const renderTimer = () => {
@@ -690,25 +676,9 @@
       if (tv.brew.s) setupTimer(tv);
       fitView();
     };
-    const pickInfusion = (i, st) => {
-      inf = i; if (st) style = st;
-      // Teapot leaf is a share of the pot, so the leaf-grade, units and cup-size row step aside (°C/°F stays in Settings)
-      const lg = app.querySelector(".leafgrade");
-      if (lg) lg.hidden = style === "pot";
-      app.querySelector(".toolbar").hidden = style === "pot";
-      if (style === "pot" && leaf !== "whole") {
-        leaf = "whole";
-        app.querySelectorAll("#leafSeg button").forEach((b) => b.setAttribute("aria-pressed", String(b.value === leaf)));
-      }
-      renderStats(); renderTimer();
-    };
     app.querySelector("#timerBox").addEventListener("click", (e) => {
       const chip = e.target.closest(".ichip");
-      if (chip) pickInfusion(+chip.value);
-    });
-    app.querySelector("#statsBox").addEventListener("click", (e) => {
-      const tab = e.target.closest(".hd-tab");
-      if (tab && tab.value !== style) pickInfusion(0, tab.value);
+      if (chip) { inf = +chip.value; renderStats(); renderTimer(); }
     });
     renderStats(); renderTimer();
     app.querySelector("#moreCue").addEventListener("click", () => {
@@ -728,7 +698,7 @@
       app.querySelector("#leafSeg").addEventListener("click", (e) => {
         const b = e.target.closest("button");
         if (!b || b.value === leaf) return;
-        leaf = b.value; style = "cup"; inf = 0; renderLeaf(); renderStats(); renderTimer();
+        leaf = b.value; inf = 0; renderLeaf(); renderStats(); renderTimer();
       });
       app.querySelector("#lgMore").addEventListener("click", (e) => {
         const open = e.currentTarget.getAttribute("aria-expanded") !== "true";

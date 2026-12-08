@@ -90,14 +90,25 @@ window.TEA_DATA = (function () {
     gjtea: { name: "Global Japanese Tea Association — Japanese tea brewing", url: "https://gjtea.org/?p=8701", kind: "industry" },
     w_gongfu: { name: "Wikipedia — Gongfu tea", url: "https://en.wikipedia.org/wiki/Gongfu_tea", kind: "reference" },
     w_gyokuro: { name: "Wikipedia — Gyokuro", url: "https://en.wikipedia.org/wiki/Gyokuro", kind: "reference" },
+    teeverband: { name: "German Tea & Herbal Infusions Association (Teeverband) — Brewing infusions", url: "https://www.teeverband.de/alles-ueber-tee/zubereitung/aufguss/", kind: "industry" },
+    unileverCtc: { name: "Unilever (tea producer) — Patent US7108877: CTC tea and its fast infusion rate", url: "https://patents.google.com/patent/US7108877", kind: "producer" },
+    nasaTea: { name: "NASA Human Research Program (2024) — Microbial survival in brewed tea", url: "https://ntrs.nasa.gov/api/citations/20240000669/downloads/MICROBIAL%20SURVIVAL%20IN%20BREWED%20TEA.pdf", kind: "official" },
+
+    // ---- Peer-reviewed studies
+    nchu: { name: "Journal of Agriculture and Forestry 67(2), National Chung Hsing University (2020) — How many infusions Taiwanese oolongs give", url: "https://canr.nchu.edu.tw/upload/files/jaf/67-2-3%20%E7%83%8F%E9%BE%8D%E8%8C%B6%E6%AF%94%E7%83%8F%E9%BE%8D%E8%8C%B6%E8%80%90%E6%B3%A1%E7%A0%94%E7%A9%B6.pdf", kind: "study" },
+    zhang2020: { name: "Scientific Reports 10 (2020) — Successive infusions of Wuyi rock tea (Da Hong Pao)", url: "https://doi.org/10.1038/s41598-020-57623-5", kind: "study" },
+    peng2025: { name: "Foods 14, 2510 (2025) — Fourteen successive infusions of raw pu-erh (Bingdao)", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC12294966/", kind: "study" },
+    fernando2015: { name: "Nutrition Journal 14 (2015) — Extraction from CTC black tea over brewing time", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC4520228/", kind: "study" },
   };
 
-  // Resteeping: brewing the same leaves again. Only teas where it applies get a plan (not matcha, broken-leaf,
-  // CTC or bagged black teas, blends, or herbal infusions). Two kinds:
+  // Resteeping: brewing the same leaves again. Teas with their own sources get a plan here; every other steeped
+  // tea falls back to RE_DEFAULT for its kind (matcha is whisked, so it has none). Two kinds:
   //   same  the brew above, repeated: `steeps` are the 2nd, 3rd... infusions; `up` = °C hotter than the 1st brew,
-  //         `s` = seconds (0 = pour at once)
+  //         `s` = seconds (0 = pour at once), `same` = as the 1st brew
   //   pot   a teapot method with much more leaf (Chinese / Taiwanese style): `leaf` as shown on the card,
-  //         `t` water, `first` 1st infusion, `add` seconds added per later infusion, `count` infusions offered
+  //         `t` water, `first` 1st infusion, `add` seconds added per later infusion, `count` infusions offered,
+  //         `rinseS` a timed rinse before the 1st infusion, `sched` seconds per infusion (instead of first/add)
+  //   none  not resteeped: `notes` say why
   // `gen` flags values that are general guidance (shown with *): `qty` (leaf), `temp`, `time`.
   // `notes` say what each source says, with its references.
   const UP_NOTE = { t: "“Slightly hotter” is shown here as 10 °C hotter per brew: pouring water from one vessel to another cools it by 5–10 °C.", src: ["maff"], gen: true };
@@ -137,34 +148,43 @@ window.TEA_DATA = (function () {
         { t: "After the 2nd brew, throw the leaves away and use fresh ones.", src: ["kago"] }] },
     white: { how: "same", steeps: [{ s: [300, 300], sLabel: "up to 5 min" }],
       notes: [{ t: "Water below boiling (around 75–80 °C), up to 5 minutes per brew.", src: ["w_silver"] }] },
-    greenPot: { how: "pot", leaf: { val: "¼–⅓", unit: "pot", sub: "filled with leaf" }, t: [75, 80], first: [60, 60], add: [15, 20], count: 5,
+    greenPot: { how: "pot", leaf: { val: "¼–⅓", unit: "pot", sub: "filled with leaf" }, t: [75, 80], first: [60, 60], add: [15, 20], count: 3,
       notes: [{ t: "Green tea in a teapot: fill a quarter to a third of the pot with leaf (not more for tight leaf such as Longjing, or it cannot open), water cooled to 75–80 °C. " + TW_POT.replace("Teapot method: f", "F"), src: ["tbrsEdu"] }] },
-    oolongRolled: { how: "pot", leaf: { val: "¼–⅓", unit: "pot", sub: "rolled leaf" }, t: [100, 100], first: [60, 60], add: [15, 20], count: 5,
-      notes: [{ t: "Rolled oolong: fill a quarter to a third of the pot (overfilled, the balls cannot open and the tea turns bitter), boiling water. " + TW_POT.replace("Teapot method: f", "F"), src: ["tbrsEdu"] }] },
-    oolong: { how: "pot", leaf: { val: "¼–⅔", unit: "pot", sub: "¼–⅓ rolled · ½–⅔ open leaf" }, t: [100, 100], first: [60, 60], add: [15, 20], count: 5,
+    oolongRolled: { how: "pot", leaf: { val: "¼–⅓", unit: "pot", sub: "rolled leaf" }, t: [100, 100], first: [60, 60], add: [15, 20], count: 6, n: "about 6",
+      notes: [
+        { t: "Rolled oolong: fill a quarter to a third of the pot (overfilled, the balls cannot open and the tea turns bitter), boiling water. " + TW_POT.replace("Teapot method: f", "F"), src: ["tbrsEdu"] },
+        { t: "Lightly roasted rolled oolong is sweetest in the first 3 infusions and gives about 6. The first steep can run longer than the 2nd, while the balls open.", src: ["nchu"] }] },
+    oolong: { how: "pot", leaf: { val: "¼–⅔", unit: "pot", sub: "¼–⅓ rolled · ½–⅔ open leaf" }, t: [100, 100], first: [60, 60], add: [15, 20], count: 6,
       notes: [{ t: "Oolong in a teapot: a quarter to a third of the pot for rolled leaf, a half to two thirds for open, twisted leaf; boiling water. " + TW_POT.replace("Teapot method: f", "F"), src: ["tbrsEdu"] }] },
-    beauty: { how: "pot", leaf: { val: "½–⅔", unit: "pot", sub: "open, fluffy leaf" }, t: [85, 90], first: [60, 60], add: [15, 20], count: 5,
+    beauty: { how: "pot", leaf: { val: "½–⅔", unit: "pot", sub: "open, fluffy leaf" }, t: [85, 90], first: [60, 60], add: [15, 20], count: 6,
       notes: [
         { t: "Oriental Beauty: fill half to two thirds of the pot, water cooled to 85–90 °C for a sweeter cup. " + TW_POT.replace("Teapot method: f", "F"), src: ["tbrsEdu"] },
         { t: "The leaves can be steeped many times, each time a little longer.", src: ["w_dongfang"] }] },
     dhp: { how: "pot", leaf: { val: "½–⅔", unit: "pot", sub: "open, twisted leaf" }, t: [100, 100], first: [60, 60], add: [15, 20], count: 9, n: "up to 9", gen: ["qty", "time"],
       notes: [
         { t: "Boiling water; it keeps its flavour for nine steepings, and some find the 3rd and 4th the best.", src: ["w_dhp"] },
+        { t: "Tested over 14 infusions: 4 to 10 are worthwhile depending on the grade, and about 70% of the caffeine comes out in the first 3.", src: ["zhang2020"] },
         { t: "Leaf and times follow Taiwan's teapot method for open-leaf oolong. " + TW_POT, src: ["tbrsEdu"], gen: true }] },
     blackPot: { how: "pot", leaf: { val: "⅕–¼", unit: "pot", sub: "whole leaf" }, t: [90, 95], first: [30, 40], add: [15, 20], count: 4, n: "3 to 4",
       notes: [{ t: "Chinese-style method developed for whole-leaf black tea: fill a fifth to a quarter of the pot, 90–95 °C water, first infusion 30–40 s, each later one 15–20 s longer; 3 to 4 infusions.", src: ["tresBlack"] }] },
     junchi: { how: "pot", leaf: { val: "7–8", unit: "g", sub: "small pot or gaiwan" }, t: [95, 100], first: [10, 15], add: [10, 10], count: 6, n: "until the taste turns bland",
-      rinse: "Rinse the leaves with hot water and pour it away at once.",
       notes: [{ t: "Gongfu method for Himalayan Imperial Black: 7–8 g of leaf, a quick rinse, pour after 10–15 s, then about 10 s longer each time until the taste turns bland.", src: ["junchi"] }] },
     lapsang: { how: "pot", leaf: { val: "5", unit: "g", sub: "in 110 ml" }, first: [30, 60], count: 4, n: "several",
       notes: [{ t: "Multiple infusions: 5 g in 110 ml, 30 s to 1 min each.", src: ["w_lapsang"] }] },
-    puerh: { how: "pot", leaf: { val: "¼–⅓", unit: "pot", sub: "of leaf" }, t: [95, 100], first: [12, 30], add: [2, 10], count: 8, n: "many", gen: ["qty"],
-      rinse: "Rinse the leaves one or more times with hot water for 2–5 s and pour it away.",
+    puerh: { how: "pot", leaf: { val: "5", unit: "g", sub: "in 110 ml" }, t: [100, 100], sched: [20, 30, 45, 60, 80, 100, 120], count: 7, n: "7",
+      rinseS: [2, 5],
       notes: [
-        { t: "Rinse 2–5 s; first infusion 12–30 s, each later one 2–10 s longer. Good aged pu-erh gives many infusions.", src: ["w_puer"] },
-        { t: "Water 95–100 °C for dark tea; fully boiling is typical for ripe pu-erh. Steeps start at 10–15 s and get longer.", src: ["w_gongfu"] },
-        { t: "Leaf amount follows Taiwan's teapot method (a quarter to a third of the pot).", src: ["tbrsEdu"], gen: true }] },
+        { t: "Raw pu-erh, 5 g in 110 ml of boiling water: 20, 30, 45, 60, 80, 100 and 120 s. It tastes best from the 3rd to the 7th infusion, so stop at 7.", src: ["peng2025"] },
+        { t: "A quick rinse of 2–5 s before the first infusion is common; good aged pu-erh gives many infusions.", src: ["w_puer"] },
+        { t: "Fully boiling water is typical for ripe and aged pu-erh.", src: ["w_gongfu"] }] },
   };
+  RE.noneBroken = { how: "none", notes: [
+    { t: "Not resteeped: CTC, broken-leaf and bagged black tea is cut small to infuse fast, and gives up its flavour in one steep.", src: ["unileverCtc", "fernando2015"] }] };
+  RE.noneHerbal = { how: "none", notes: [
+    { t: "Not resteeped: herbal and fruit infusions are made as a single infusion of 5–10 minutes in freshly boiled water.", src: ["teeverband"] }] };
+  RE.noneFlavoured = { how: "none", notes: [
+    { t: "Not resteeped: no official body or producer gives a method for brewing flavoured teas again, and the added flavour is the first thing to fade.", src: [], gen: true }] };
+  RE.noneMatcha = { how: "none", notes: [{ t: "Not resteeped: matcha is whisked and drunk whole, so no leaves are left to brew again.", src: ["maff"] }] };
   // Category-level copies: the teapot method applied beyond the teas it was written for is general guidance
   const asGeneral = (r) => Object.assign({}, r, {
     gen: ["qty", "temp", "time"], notes: r.notes.map((n) => Object.assign({}, n, { gen: true })),
@@ -173,7 +193,15 @@ window.TEA_DATA = (function () {
   RE.whiteGen = asGeneral(RE.white);
   RE.makaibari = Object.assign(asGeneral(RE.blackPot), {
     notes: [{ t: "Second flush Darjeeling is ideal for multiple infusions; each brew brings out different notes.", src: ["makai"] }, ...asGeneral(RE.blackPot).notes] });
-  RE.puerhShou = Object.assign({}, RE.puerh, { t: [100, 100] });
+  RE.puerhShou = Object.assign({}, RE.puerh, { gen: ["time"], notes: [
+    { t: "The times come from a study of raw pu-erh; ripe pu-erh is brewed the same way here.", src: [], gen: true }, ...RE.puerh.notes] });
+  RE.oolongRoasted = Object.assign({}, RE.oolongRolled, { count: 10, n: "about 10", notes: [RE.oolongRolled.notes[0],
+    { t: "Roasted rolled oolong stays sweet for about 10 infusions: roasting leaves taste compounds that dissolve slowly. The first steep can run longer than the 2nd, while the balls open.", src: ["nchu"] }] });
+  // Default per kind of tea, for every steeped tea without its own resteeping figures (flagged as general)
+  const RE_DEFAULT = {
+    green: asGeneral(RE.greenPot), white: RE.whiteGen, yellow: asGeneral(RE.greenPot), oolong: asGeneral(RE.oolong),
+    black: asGeneral(RE.blackPot), dark: asGeneral(RE.puerh), herbal: RE.noneHerbal,
+  };
 
   // Category-level guidance reused where no tea-specific figure exists (flagged in the UI)
   const GEN = {
@@ -336,7 +364,7 @@ window.TEA_DATA = (function () {
       type: "green", country: "Japan", region: "Kyoto (Uji)",
       origin: [{ name: "Uji", lat: 34.884, lng: 135.8 }],
       desc: "Shade-grown tencha leaf stone-ground to a fine powder and whisked into the water, so the whole leaf is drunk. Usucha is the thin, frothy everyday preparation; koicha is the thick ceremonial version.",
-      brew: { g: 1.7, ml: 75, gTsp: 2, serving: true, t: [80, 90], s: null, method: "One bowl: sift, add water and whisk with a bamboo chasen until a fine froth forms." },
+      brew: { g: 1.7, ml: 75, gTsp: 2, serving: true, t: [80, 90], s: null, method: "One bowl: sift, add water and whisk with a bamboo chasen until a fine froth forms.", re: RE.noneMatcha },
       src: { qty: ["uji"], temp: ["uji", "horii"], time: ["uji"], origin: ["uji"] },
       alts: [
         { src: "uji", text: "About 1.7 g (2 chashaku scoops) with 70–80 ml at about 80 °C." },
@@ -464,7 +492,7 @@ window.TEA_DATA = (function () {
       type: "black", country: "India", region: "Assam — Brahmaputra valley",
       origin: [{ name: "Dibrugarh, Upper Assam", lat: 27.48, lng: 94.91 }],
       desc: "Assam leaf processed by 'crush, tear, curl' machines into small granules. Brews fast, dark and strong — the backbone of breakfast blends and Indian chai.",
-      brew: { g: 2.5, ml: 220, gTsp: 3, t: [90, 98], s: [180, 240], inf: "Best with milk." },
+      brew: { g: 2.5, ml: 220, gTsp: 3, t: [90, 98], s: [180, 240], inf: "Best with milk.", re: RE.noneBroken },
       src: { qty: ["dilmah", "tia"], temp: ["tia"], time: ["tia"], origin: ["w_assam"] },
       general: ["qty"],
     },
@@ -558,7 +586,7 @@ window.TEA_DATA = (function () {
       type: "black", country: "Kenya", region: "Rift Valley — Kericho highlands",
       origin: [{ name: "Kericho", lat: -0.36917, lng: 35.28389 }],
       desc: "Kenya is one of the world's largest tea exporters. Its highland teas, mostly grown by smallholders, are bright, brisk and strongly coloured, and are a key part of breakfast blends.",
-      brew: { g: 2.5, ml: 220, gTsp: 2.5, t: [90, 98], s: [180, 240], inf: "With milk." },
+      brew: { g: 2.5, ml: 220, gTsp: 2.5, t: [90, 98], s: [180, 240], inf: "With milk.", re: RE.noneBroken },
       src: { qty: ["dilmah", "tia"], temp: ["tia"], time: ["tia"], origin: ["w_kericho", "ktda"] },
       general: ["qty"],
     },
@@ -570,7 +598,7 @@ window.TEA_DATA = (function () {
       type: "black", blend: true, country: "Blend", region: "Typically Assam, Ceylon and Kenyan teas",
       origin: [{ name: "Assam", lat: 27.48, lng: 94.91 }, { name: "Sri Lanka", lat: 7.2906, lng: 80.6337 }, { name: "Kenya", lat: -0.36917, lng: 35.28389 }],
       desc: "A robust black tea blend made to stand up to milk. Recipes vary, but Assam, Ceylon and African teas are the usual base.",
-      brew: { g: 2.5, ml: 220, gTsp: 2.5, t: [90, 98], s: [180, 300], inf: "With milk; add milk after brewing." },
+      brew: { g: 2.5, ml: 220, gTsp: 2.5, t: [90, 98], s: [180, 300], inf: "With milk; add milk after brewing.", re: RE.noneBroken },
       src: { qty: ["dilmah", "tia"], temp: ["tia"], time: ["dilmah"], origin: ["w_ebt"] },
       general: ["qty", "temp", "time"],
     },
@@ -580,7 +608,7 @@ window.TEA_DATA = (function () {
       type: "black", blend: true, country: "Blend", region: "Mostly Assam teas",
       origin: [{ name: "Assam", lat: 27.48, lng: 94.91 }, { name: "Kenya", lat: -0.36917, lng: 35.28389 }],
       desc: "A strong, malty blend, usually dominated by Assam. Meant to be drunk with milk.",
-      brew: { g: 2.5, ml: 220, gTsp: 2.5, t: [90, 98], s: [180, 300], inf: "With milk." },
+      brew: { g: 2.5, ml: 220, gTsp: 2.5, t: [90, 98], s: [180, 300], inf: "With milk.", re: RE.noneBroken },
       src: { qty: ["dilmah", "tia"], temp: ["tia"], time: ["dilmah"], origin: ["w_ibt"] },
       general: ["qty", "temp", "time"],
     },
@@ -590,7 +618,7 @@ window.TEA_DATA = (function () {
       type: "black", blend: true, country: "Blend", region: "Black tea scented with bergamot (Calabria, Italy)",
       origin: [{ name: "Bergamot — Calabria", lat: 38.11, lng: 15.65 }],
       desc: "Black tea flavoured with oil of bergamot, a citrus grown mainly on the Calabrian coast of Italy. Named after the 2nd Earl Grey.",
-      brew: { g: 2.5, ml: 220, gTsp: 2.5, t: [90, 98], s: [180, 240], inf: "With or without milk." },
+      brew: { g: 2.5, ml: 220, gTsp: 2.5, t: [90, 98], s: [180, 240], inf: "With or without milk.", re: RE.noneFlavoured },
       src: { qty: ["dilmah", "tia"], temp: ["tia"], time: ["tia"], origin: ["w_earl"] },
       general: ["qty"],
     },
@@ -723,7 +751,7 @@ window.TEA_DATA = (function () {
       type: "oolong", country: "Taiwan", region: "Nantou — Lugu",
       origin: [{ name: "Lugu, Nantou", lat: 23.75, lng: 120.75 }],
       desc: "Taiwan's classic rolled oolong, medium-oxidised and roasted. Warm, nutty and sweet.",
-      brew: { g: 2.5, ml: 220, gTsp: 4, t: [95, 100], s: [180, 300], re: RE.oolongRolled },
+      brew: { g: 2.5, ml: 220, gTsp: 4, t: [95, 100], s: [180, 300], re: RE.oolongRoasted },
       src: { qty: ["dilmah"], temp: ["tbrs"], time: ["tia"], origin: ["w_dongding"] },
       general: ["qty", "time"],
       alts: [{ src: "tbrs", text: "Tests at 80, 90 and 100 °C: high-mountain and Dong Ding oolongs taste better with boiling water." }],
@@ -808,5 +836,6 @@ window.TEA_DATA = (function () {
     },
   ];
 
-  return { SOURCES, T, GEN, GUIDE, GRADES };
+  const RE_NONE = { broken: RE.noneBroken, herbal: RE.noneHerbal, flavoured: RE.noneFlavoured, matcha: RE.noneMatcha };
+  return { SOURCES, T, GEN, GUIDE, GRADES, RE_DEFAULT, RE_NONE };
 })();

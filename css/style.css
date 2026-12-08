@@ -165,6 +165,7 @@ svg { display: block; }
 .label-foot { text-align: center; font-style: italic; font-size: .82rem; color: var(--ink-2); margin-top: 7px; }
 
 .toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 12px 0 4px; }
+.toolbar[hidden], .leafgrade[hidden] { display: none; }
 .seg { display: inline-flex; border: 1px solid var(--rule); overflow: hidden; }
 .seg.wrap { flex-wrap: wrap; }
 .seg button { border: 0; background: none; padding: 6px 12px; font-size: .9rem; cursor: pointer; }
@@ -185,14 +186,14 @@ select.cup { flex: 1 1 0; min-width: 7.5em; max-width: 220px; border: 1px solid 
 /* Timer */
 .timer {
   flex: 1; min-height: 158px; position: relative; overflow: hidden;
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
-  background: var(--indigo); color: var(--cream); padding: 16px 12px 20px; margin: 12px 0 8px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+  background: var(--indigo); color: var(--cream); padding: 12px 10px 16px; margin: 10px 0 6px;
   box-shadow: inset 0 0 0 5px var(--indigo), inset 0 0 0 6px rgba(246, 237, 219, .45);
 }
 .timer .t-lbl { font-family: var(--caps); font-size: .78rem; letter-spacing: .3em; opacity: .75; }
 .timer .clock {
   font-family: var(--display); line-height: .95; font-variant-numeric: tabular-nums; letter-spacing: .02em;
-  font-size: clamp(3.6rem, min(21vw, 13vh), 7.5rem);
+  font-size: clamp(3.2rem, min(21vw, 11vh), 7.5rem);
 }
 .timer .t-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 5px; background: rgba(246, 237, 219, .12); }
 .timer .t-bar i { display: block; height: 100%; width: 0; background: var(--vermilion); transition: width .25s linear; }
@@ -234,6 +235,7 @@ select.cup { flex: 1 1 0; min-width: 7.5em; max-width: 220px; border: 1px solid 
 .kind.producer { color: var(--indigo); }
 .kind.industry { color: #2e6b62; }
 .kind.reference { color: var(--ink-3); }
+.kind.study { color: #6b4a1e; }
 .used { display: block; font-size: .8rem; color: var(--ink-2); font-style: italic; margin-top: 2px; }
 
 /* Grade letters: each letter of a code (FTGFOP1) is a tile, like type set in a chase */
@@ -328,22 +330,34 @@ dialog h2 { margin: 0 0 12px; font-size: 1.5rem; }
 .brew-view.no-timer { min-height: 0; }
 .brew-view.no-timer .more-cue { display: none; }
 
-/* Resteeping: infusion picker on the tea page */
-.infuse { border-bottom: 1px solid var(--hair); padding: 8px 0 6px; margin: 0 0 8px; }
-.inf-row { display: flex; align-items: center; gap: 10px; margin-bottom: 7px; }
-.inf-lbl { font-family: var(--caps); letter-spacing: .12em; font-size: .9rem; color: var(--oxblood); }
-.inf-row .seg button { padding: 5px 12px; }
-.ichips { display: flex; gap: 5px; overflow-x: auto; scrollbar-width: none; padding: 1px; }
-.ichips::-webkit-scrollbar { display: none; }
-.ichip {
-  flex: none; display: flex; flex-direction: column; align-items: center; min-width: 3.6em; padding: 4px 7px 3px;
-  border: 1px solid var(--rule); background: transparent; color: var(--ink); cursor: pointer; border-radius: 0;
+/* Resteeping: infusion buttons at the top of the timer; Cup / Teapot tabs in the card heading */
+.timer .ichips { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; max-width: 100%; }
+.timer .ichip {
+  flex: none; display: flex; flex-direction: column; align-items: center; min-width: 3.2em; min-height: 0; padding: 3px 5px 2px;
+  border: 1px solid rgba(246, 237, 219, .4); background: transparent; color: var(--cream); cursor: pointer; border-radius: 0;
 }
-.ichip b { font-family: var(--display); font-weight: 400; font-size: 1rem; line-height: 1.1; }
-.ichip i { font-size: .72rem; font-style: normal; color: var(--ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.ichip[aria-pressed="true"] { background: var(--indigo); color: var(--cream); border-color: var(--indigo); }
-.ichip[aria-pressed="true"] i { color: var(--cream); opacity: .85; }
-.ichip:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
-.inf-line { font-size: .82rem; color: var(--ink-2); margin: 6px 0 0; font-style: italic; }
-.inf-line a { color: var(--oxblood); font-style: normal; white-space: nowrap; }
+.ichip b { font-family: var(--display); font-weight: 400; font-size: .95rem; line-height: 1.1; }
+.ichip i { font-size: .7rem; font-style: normal; opacity: .8; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.timer .ichip[aria-pressed="true"] { background: var(--cream); color: var(--indigo); border-color: var(--cream); }
+.ichip:focus-visible, .hd-tab:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.timer.idle { min-height: 0; flex: 0 0 auto; }
+.label-head .hd-tab { border: 0; background: none; color: inherit; font: inherit; letter-spacing: .2em; cursor: pointer; padding: 3px 2px; opacity: .55; }
+.label-head .hd-tab[aria-pressed="true"] { opacity: 1; text-decoration: underline; text-underline-offset: 4px; }
+.label-head .hd-sep { opacity: .55; }
+.label-head:has(.hd-tab) { gap: 6px; letter-spacing: .1em; }
 .re-notes .gen-mark { color: var(--gold); font-weight: 700; margin-left: 3px; }
+
+/* Tightening steps when a tea's first screen would run past the screen (set by fitView in app.js) */
+.brew-view.fit1 .timer { min-height: 0; padding: 8px 8px 12px; gap: 6px; margin: 6px 0 4px; }
+.brew-view.fit1 .timer .clock { font-size: clamp(2.8rem, min(17vw, 9vh), 7.5rem); }
+.brew-view.fit1 .toolbar { margin: 8px 0 2px; }
+.brew-view.fit1 .label-card { margin-top: 10px; }
+.brew-view.fit1 .leafgrade { padding: 4px 0; }
+.brew-view.fit1 .more-cue { padding: 2px 10px; margin-top: 0; }
+.brew-view.fit2 .d-aka { display: none; }
+.brew-view.fit2 .d-head { padding: 8px 0; }
+.brew-view.fit2 .label-foot { margin-top: 4px; }
+.brew-view.fit3 .d-meta { display: none; }
+.brew-view.fit3 .back { margin: 4px 0 2px; }
+.brew-view.fit3 .d-head h1 { font-size: 1.7rem; }
+.brew-view.fit3 .label-foot { display: none; }

@@ -10,11 +10,11 @@ A mobile-first web page with the three numbers you need to brew a tea (**leaf qu
 - Filter by tea type, or show only your saved teas
 - Quantity in **grams or teaspoons**, temperature in **°C or °F**, scaled to your cup size
 - Steeping timer with sound, vibration and a reset button
-- **Resteeping** for every tea where it applies: pick the 2nd, 3rd ... infusion and the card and timer switch to its water and time. Japanese teas resteep the same pot (Japan's Ministry of Agriculture guide); Chinese and Taiwanese teas offer a Teapot style of several short infusions (Taiwan's Ministry of Agriculture tea stations). Not offered for matcha, broken-leaf, CTC or breakfast-style black teas, flavoured blends or herbal infusions
+- **Resteeping** for every tea where it applies: pick the 2nd, 3rd ... infusion and the card and timer switch to its water and time. Japanese teas resteep the same pot (Japan's Ministry of Agriculture guide); Chinese and Taiwanese teas offer a Teapot style of several short infusions (Taiwan's Ministry of Agriculture tea stations, backed by studies on successive infusions). Teas without their own figures get the default for their kind (green, white, yellow, oolong, black, dark), flagged as general. Not offered, with the reason shown, for matcha, broken-leaf/CTC and breakfast-style black teas, flavoured blends and herbal or fruit infusions. A food-safety note (NASA's tea guidance) advises not leaving wet leaves for more than 2 hours
 - Origin map for every tea (Leaflet with OpenStreetMap tiles) and a world map of all teas
 - **Leaf grade** (OP, FOP, BOP ...): tea names leave grades out, since the same tea is sold in different grades. Where leaf size changes brewing (single-origin black teas), a whole/broken leaf switch adjusts the steep time, and each grade opens tappable letter tiles; a glossary page explains them all
 - **Quick access**: star teas to keep them at the top; the list is saved on your device (localStorage)
-- Every value cites its sources, each labelled by kind: Official, Producer, Industry body or Reference
+- Every value cites its sources, each labelled by kind: Official, Producer, Industry body, Study or Reference
 - About 630 teas: a curated core with tea-specific sources, plus the wider range of pure teas and flavoured blends sold by tea shops (search also matches their product names)
 - **Installable**: add it to your phone's home screen; it opens full screen and works offline
 
@@ -25,7 +25,8 @@ Brewing values come, in order of preference, from:
 1. Official and regional tea bodies, e.g. the Kagoshima Prefectural Tea Association, the Kyoto (Ujicha) tea chamber, Tea Board of India, Sri Lanka Tea Board, Taiwan TBRS
 2. Tea producers, e.g. Makaibari, Jun Chiyabari, Fukujuen, Horii Shichimeien, Ippodo, Dilmah
 3. Industry bodies, e.g. the UK Tea & Infusions Association and the Global Japanese Tea Association
-4. Reference works (Wikipedia), mainly for origins
+4. Peer-reviewed studies, e.g. on how caffeine and catechins extract across successive infusions
+5. Reference works (Wikipedia), mainly for origins
 
 When no tea-specific figure exists, a category-level guideline is used and marked with `*` in the page.
 

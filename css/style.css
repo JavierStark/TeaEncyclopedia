@@ -94,10 +94,9 @@ svg { display: block; }
 /* ---------- Quick access ---------- */
 .section-title { font-family: var(--caps); font-weight: 400; font-size: 1rem; letter-spacing: .12em; color: var(--oxblood); margin: 18px 0 8px; display: flex; align-items: baseline; gap: 8px; }
 .section-title .count { font-family: var(--text); font-style: italic; letter-spacing: 0; font-size: .8rem; color: var(--ink-3); }
-.saved { display: flex; gap: 10px; overflow-x: auto; padding: 4px 4px 8px; scrollbar-width: none; }
-.saved::-webkit-scrollbar { display: none; }
+.saved { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; padding: 4px 4px 8px; }
 .saved-card {
-  flex: none; width: 168px; padding: 9px 11px; text-decoration: none; color: var(--ink);
+  min-width: 0; padding: 9px 11px; text-decoration: none; color: var(--ink);
   background: var(--paper-2); border: 1px solid var(--rule); outline: 1px solid var(--rule); outline-offset: -4px;
 }
 .saved-card .n { font-family: var(--display); line-height: 1.15; font-size: 1.05rem; padding: 2px 3px 0; }

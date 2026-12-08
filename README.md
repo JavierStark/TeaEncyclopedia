@@ -10,6 +10,7 @@ A mobile-first web page with the three numbers you need to brew a tea (**leaf qu
 - Filter by tea type, or show only your saved teas
 - Quantity in **grams or teaspoons**, temperature in **°C or °F**, scaled to your cup size
 - Steeping timer with sound, vibration and a reset button
+- **Resteeping** for every tea where it applies: pick the 2nd, 3rd ... infusion and the card and timer switch to its water and time. Japanese teas resteep the same pot (Japan's Ministry of Agriculture guide); Chinese and Taiwanese teas offer a Teapot style of several short infusions (Taiwan's Ministry of Agriculture tea stations). Not offered for matcha, broken-leaf, CTC or breakfast-style black teas, flavoured blends or herbal infusions
 - Origin map for every tea (Leaflet with OpenStreetMap tiles) and a world map of all teas
 - **Leaf grade** (OP, FOP, BOP ...): tea names leave grades out, since the same tea is sold in different grades. Where leaf size changes brewing (single-origin black teas), a whole/broken leaf switch adjusts the steep time, and each grade opens tappable letter tiles; a glossary page explains them all
 - **Quick access**: star teas to keep them at the top; the list is saved on your device (localStorage)

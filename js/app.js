@@ -14,12 +14,14 @@
     const g = base ? { label: base.name.toLowerCase(), brew: base.brew, src: { qty: base.src.qty, temp: base.src.temp, time: base.src.time } }
       : GUIDE[e.guide] || GUIDE.black;
     const place = e.place;
+    // Resteeping only where it applies: not flavoured blends, nor breakfast, iced, decaf or bagged-style black teas
+    const noRe = e.kind === "blend" || (e.type === "black" && /breakfast|afternoon|iced|decaf|blend|tea break|thai tea|\bCTC\b|\bBOP/i.test(e.name));
     return {
       id: curatedIds.has(e.id) ? "x-" + e.id : e.id,
       name: e.name, names: e.aka || [], type: e.type, blend: e.kind === "blend", listed: true, guide: g,
       country: place ? place.country : "", region: place ? place.region : "",
       origin: place ? [{ name: place.region, lat: place.lat, lng: place.lng }] : [],
-      brew: g.brew, src: Object.assign({ origin: [] }, g.src), general: ["qty", "temp", "time"],
+      brew: noRe ? Object.assign({}, g.brew, { re: null }) : g.brew, src: Object.assign({ origin: [] }, g.src), general: ["qty", "temp", "time"],
     };
   });
   const TEAS = curated.concat(listed).sort((a, b) => (a.blend ? 1 : 0) - (b.blend ? 1 : 0) || a.name.localeCompare(b.name));
@@ -98,8 +100,14 @@
     const f = { 0: "", 0.25: "¼", 0.5: "½", 0.75: "¾", 1: "" }[rest];
     return { n: `${rest === 1 ? whole + 1 : whole}${f}`, u: "min" };
   }
+  function fmtRange([a, b]) {
+    const x = fmtSec(a), y = fmtSec(b);
+    if (a === b) return `${x.n} ${x.u}`;
+    return x.u === y.u ? `${x.n}–${y.n} ${y.u}` : `${x.n} ${x.u}–${y.n} ${y.u}`;
+  }
   function timeParts(tea) {
     const b = tea.brew;
+    if (b.now) return { val: "Pour", unit: "", sub: "at once, no steeping" };
     if (!b.s) return { val: "Whisk", unit: "", sub: "not steeped" };
     if (b.sLabel) {
       const m = b.sLabel.match(/^(.*?)(\d+)\s*(min|s)$/);
@@ -355,6 +363,39 @@
     });
   }
 
+  // ---------- Resteeping (later infusions of the same leaves) ----------
+  // style "cup": the main brew, then re.steeps ("same" plans only). style "pot": the teapot plan's own infusions.
+  const ORD = (i) => ["1st", "2nd", "3rd"][i] || `${i + 1}th`;
+  function infusions(tea, style) {
+    const b = tea.brew, re = b.re;
+    if (!re) return [];
+    if (style === "pot") {
+      if (re.how !== "pot") return [];
+      const t = re.t || b.t, gen = re.gen || [];
+      return Array.from({ length: re.count || 5 }, (_, i) => ({
+        t, s: re.add ? [re.first[0] + i * re.add[0], re.first[1] + i * re.add[1]] : re.first, gen,
+      }));
+    }
+    if (re.how !== "same") return [{ t: b.t, s: b.s, sLabel: b.sLabel, gen: [] }];
+    const up = (d) => b.t.map((x) => Math.min(100, x + d));
+    return [{ t: b.t, s: b.s, sLabel: b.sLabel, gen: [] }].concat(re.steeps.map((st) => ({
+      t: st.t || up(st.up || 0), s: st.s, sLabel: st.sLabel,
+      gen: [...(st.gen || []), ...(st.up ? ["temp"] : [])],
+    })));
+  }
+  // The tea as shown for one infusion: water, time, leaf and * flags of that infusion
+  function withInfusion(tea, style, i) {
+    const re = tea.brew.re;
+    if (!re || (style === "cup" && i === 0)) return tea;
+    const inf = infusions(tea, style)[i];
+    if (!inf) return tea;
+    const brew = Object.assign({}, tea.brew, { t: inf.t, s: inf.s || null, sLabel: inf.sLabel || null, now: inf.s === 0 });
+    const general = new Set([...(tea.listed ? ["qty", "temp", "time"] : []), ...inf.gen]);
+    if (style === "cup") (tea.general || []).filter((f) => f === "qty").forEach((f) => general.add(f));
+    return Object.assign({}, tea, { brew, general: [...general], leafStat: style === "pot" ? re.leaf : null });
+  }
+  const reSrcIds = (re) => (re ? [...new Set(re.notes.flatMap((n) => n.src))] : []);
+
   let gradeRefs = () => ""; // set by the page that shows grade cards, so refs use its source numbers
   const codeInfo = (code) => `${esc(GRADES.codes[code].text)}${gradeRefs(GRADES.codes[code].src)}`;
   const letterInfo = (k) => {
@@ -447,6 +488,7 @@
     };
     ["qty", "temp", "time", "origin"].forEach((f) => (tea.src[f] || []).forEach((id) => add(id, FIELD_LABEL[f])));
     (tea.alts || []).forEach((a) => add(a.src, "other values"));
+    reSrcIds(tea.brew.re).forEach((id) => add(id, "resteeping"));
     if (leafGrade) {
       const B = GRADES.leaf.broken;
       [...B.src, ...B.textSrc].forEach((id) => add(id, "broken-leaf time"));
@@ -458,8 +500,9 @@
   function renderDetail(tea) {
     const fav = isFav(tea.id);
     const leafOK = leafGradeApplies(tea);
-    let leaf = "whole";
-    const cur = () => withLeaf(tea, leaf);
+    let leaf = "whole", style = "cup", inf = 0; // leaf grade; cup or teapot; which infusion
+    const re = tea.brew.re;
+    const cur = () => (leaf === "broken" ? withLeaf(tea, leaf) : withInfusion(tea, style, inf));
     const usage = sourceUsage(tea, leafOK);
     const num = Object.fromEntries(usage.map((u) => [u.id, u.n]));
     const refs = (ids) => (ids || []).map((id) => num[id]).filter(Boolean).sort((a, b) => a - b).map((n) => `<a href="#src-${n}" class="ref">[${n}]</a>`).join("");
@@ -508,12 +551,19 @@
         </div>
       </div>` : ""}
 
+      <div id="infBox"></div>
       <div id="timerBox"></div>
 
       ${tea.brew.s ? "" : notes}
       <button type="button" class="more-cue" id="moreCue">More about this tea <span aria-hidden="true">↓</span></button>
       </section>
       ${tea.brew.s && notes ? `<div class="after-view">${notes}</div>` : ""}
+
+      ${re ? `
+      <section class="block" id="resteep">
+        <h2>Resteeping</h2>
+        <ul class="alts re-notes">${re.notes.map((n) => `<li>${esc(n.t)} ${refs(n.src)}${n.gen ? '<span class="gen-mark" title="General guideline">*</span>' : ""}</li>`).join("")}</ul>
+      </section>` : ""}
 
       ${(tea.origin || []).length ? `
       <section class="block">
@@ -547,16 +597,19 @@
       ${tea.listed
         ? `<p class="note-gen end-note"><b>*</b> General guideline: this tea has no curated entry yet, so all three values are the sourced guideline for ${esc(tea.guide.label)}${tea.blend ? " (the base tea of this blend)" : ""}. Check the packet, and adjust to taste.</p>`
         : (tea.general || []).length ? `<p class="note-gen end-note"><b>*</b> General guideline: no tea-specific figure was found in producer or official sources, so the value comes from category-level guidance (for example, for all black teas). ${tea.note ? esc(tea.note) : ""}</p>` : ""}
+      ${re && !tea.listed && ((re.gen || []).length || re.notes.some((n) => n.gen) || (re.steeps || []).some((st) => st.up || (st.gen || []).length))
+        ? `<p class="note-gen end-note"><b>*</b> Resteeping values marked * are general guidance: a method written for a whole category or a related tea, or our reading of an instruction such as “slightly hotter”.</p>` : ""}
       ${leafOK ? `<p class="note-gen end-note"><b>*</b> With broken leaf selected, the steep time is the general figure for broken-leaf black teas.</p>` : ""}
       ${footer()}`;
 
     const renderStats = () => {
       const tv = cur(), gen = new Set(tv.general || []);
-      const q = qtyParts(tv), t = tempParts(tv), s = timeParts(tv);
+      const q = tv.leafStat || qtyParts(tv), t = tempParts(tv), s = timeParts(tv);
+      const head = style === "pot" ? `Teapot · ${ORD(inf)} infusion` : inf > 0 ? `${ORD(inf)} infusion` : "Brewing";
       const star = (f) => (gen.has(f) ? '<span class="gen" title="General guideline">*</span>' : "");
       app.querySelector("#statsBox").innerHTML = `
         <div class="label-card">
-        <div class="label-head">Brewing</div>
+        <div class="label-head">${head}</div>
         <div class="stats">
           <div class="stat">${star("qty")}<div class="lbl">Leaf</div><div class="val">${esc(q.val)}<small> ${esc(q.unit)}</small></div><div class="sub">${esc(q.sub)}</div></div>
           <div class="stat">${star("temp")}<div class="lbl">Water</div><div class="val">${esc(t.val)}<small>${esc(t.unit)}</small></div><div class="sub">${esc(t.sub)}</div></div>
@@ -582,7 +635,41 @@
       </div>` : "";
       if (tv.brew.s) setupTimer(tv);
     };
-    renderStats(); renderTimer();
+    const renderInf = () => {
+      const box = app.querySelector("#infBox");
+      if (!re || leaf === "broken") { box.innerHTML = ""; return; }
+      const pot = re.how === "pot", list = infusions(tea, style);
+      const chips = style === "pot" || !pot ? list.map((x, i) => {
+        const tm = x.s === 0 ? "pour" : x.sLabel ? x.sLabel.replace(/^up to /, "≤ ") : fmtRange(x.s);
+        return `<button type="button" class="ichip" value="${i}" aria-pressed="${i === inf}" aria-label="${ORD(i)} infusion, ${esc(tm)}"><b>${ORD(i)}</b><i>${esc(tm)}</i></button>`;
+      }).join("") : "";
+      const line = style === "pot"
+        ? `${re.rinse ? esc(re.rinse) + " " : ""}${re.n ? `Infusions: ${esc(re.n)}. ` : ""}`
+        : pot ? "Several short infusions of the same leaves, with more leaf: choose Teapot. " : re.n ? `Infusions: ${esc(re.n)}. ` : "";
+      box.innerHTML = `
+        <div class="infuse">
+          <div class="inf-row">
+            <span class="inf-lbl">Resteep</span>
+            ${pot ? `<div class="seg" id="styleSeg" role="group" aria-label="Brewing style">${["cup", "pot"].map((v) => `<button type="button" value="${v}" aria-pressed="${v === style}">${v === "cup" ? "Cup" : "Teapot"}</button>`).join("")}</div>` : ""}
+          </div>
+          ${chips ? `<div class="ichips" role="group" aria-label="Infusion">${chips}</div>` : ""}
+          <p class="inf-line">${line}<a href="#resteep" id="reMore">How to resteep</a></p>
+        </div>`;
+    };
+    app.querySelector("#infBox").addEventListener("click", (e) => {
+      const chip = e.target.closest(".ichip"), sb = e.target.closest("#styleSeg button");
+      if (e.target.closest("#reMore")) {
+        e.preventDefault();
+        const sec = app.querySelector("#resteep");
+        if (sec) window.scrollTo({ top: sec.getBoundingClientRect().top + window.scrollY - topbarH() - 8, behavior: "smooth" });
+        return;
+      }
+      if (chip) inf = +chip.value;
+      else if (sb && sb.value !== style) { style = sb.value; inf = 0; }
+      else return;
+      renderInf(); renderStats(); renderTimer();
+    });
+    renderStats(); renderInf(); renderTimer();
     app.querySelector("#moreCue").addEventListener("click", () => {
       const next = app.querySelector(".brew-view").nextElementSibling;
       if (next) window.scrollTo({ top: next.getBoundingClientRect().top + window.scrollY - topbarH() - 8, behavior: "smooth" });
@@ -600,7 +687,7 @@
       app.querySelector("#leafSeg").addEventListener("click", (e) => {
         const b = e.target.closest("button");
         if (!b || b.value === leaf) return;
-        leaf = b.value; renderLeaf(); renderStats(); renderTimer();
+        leaf = b.value; style = "cup"; inf = 0; renderLeaf(); renderInf(); renderStats(); renderTimer();
       });
       app.querySelector("#lgMore").addEventListener("click", (e) => {
         const open = e.currentTarget.getAttribute("aria-expanded") !== "true";

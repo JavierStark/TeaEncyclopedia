@@ -3,6 +3,7 @@
 
   const { SOURCES, T, GUIDE, GRADES, RE_DEFAULT } = window.TEA_DATA;
   const CAT = window.TEA_CATALOG || { aliases: {}, entries: [] };
+  const TUT = window.TEA_TUTORIALS;
 
   // Curated teas (js/teas.js) plus the wider list (js/catalog.js). A catalogue entry has no curated
   // figures, so it takes the guideline for its kind of tea, and all three values are flagged as general.
@@ -68,7 +69,7 @@
     get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } },
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private mode */ } },
   };
-  const prefs = Object.assign({ qty: "g", temp: "C", cup: "source" }, store.get(LS_PREFS, {}));
+  const prefs = Object.assign({ qty: "g", temp: "C", cup: "source", start: "landing" }, store.get(LS_PREFS, {}));
   let favs = store.get(LS_FAVS, []).filter((id) => BY_ID[id]);
   const savePrefs = () => store.set(LS_PREFS, prefs);
   const isFav = (id) => favs.includes(id);
@@ -159,6 +160,7 @@
     time: '<svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg>',
     pin: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 21s-7-6.2-7-11a7 7 0 0114 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>',
     back: '<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>',
+    guide: '<svg viewBox="0 0 24 24"><path d="M4 12c0-3 3.5-5 8-5s8 2 8 5v1c0 3.5-3.5 6-8 6s-8-2.5-8-6z"/><path d="M9 7c0-1.5 1.4-2.5 3-2.5s3 1 3 2.5M20 11c2-1 3 1 1.5 2.5"/><path d="M10 12.5l4 2-4 2z" fill="currentColor"/></svg>',
   };
 
   // ---------- App state ----------
@@ -169,20 +171,48 @@
   let timer = null;
 
   function destroyMaps() { maps.forEach((m) => m.remove()); maps = []; }
+  // The 3D stage (landing and brewing guides): one at a time, removed when the page changes
+  let stage = null, stageTok = 0, tutTimer = null, cycleTimer = null;
+  function stopStage() {
+    stageTok++; clearTimeout(tutTimer); clearInterval(cycleTimer); tutTimer = cycleTimer = null;
+    if (stage) { stage.dispose(); stage = null; }
+  }
+  function mountStage(host, name, ctx, then) {
+    const tok = ++stageTok;
+    if (!window.TeaStage) return;
+    host.classList.add("stage-loading");
+    window.TeaStage.mount(host, name, ctx).then((s) => {
+      host.classList.remove("stage-loading");
+      if (!s) { host.classList.add("stage-off"); return; }
+      if (tok !== stageTok) { s.dispose(); return; }
+      stage = s; if (then) then(s);
+    }).catch(() => { host.classList.remove("stage-loading"); host.classList.add("stage-off"); });
+  }
   function stopTimer() { if (timer) { clearInterval(timer.int); timer = null; } }
 
   // ---------- Router ----------
+  let page = "";
   function route() {
-    destroyMaps(); stopTimer();
+    destroyMaps(); stopTimer(); stopStage(); tutKey = null;
     const h = location.hash.replace(/^#\/?/, "");
-    const [page, id] = h.split("/");
-    if (page === "tea" && BY_ID[decodeURIComponent(id)]) {
+    const [pg, id, extra] = h.split("/");
+    page = pg === "tea" || pg === "grades" || pg === "brew" ? pg : pg === "welcome" || (!pg && prefs.start !== "list") ? "landing" : "teas";
+    document.body.dataset.page = page;
+    if (pg === "brew") {
+      if (TUT.M[id]) renderTutorial(id, BY_ID[decodeURIComponent(extra || "")]);
+      else renderBrewMenu();
+      window.scrollTo(0, 0);
+    } else if (page === "landing") {
+      renderLanding();
+      window.scrollTo(0, 0);
+    } else if (pg === "tea" && BY_ID[decodeURIComponent(id)]) {
       renderDetail(BY_ID[decodeURIComponent(id)]);
       window.scrollTo(0, 0);
     } else if (page === "grades") {
       renderGrades(GRADES.codes[id] ? id : "FTGFOP");
       window.scrollTo(0, 0);
     } else {
+      page = "teas"; document.body.dataset.page = page;
       renderHome();
       window.scrollTo(0, ui.scroll);
     }
@@ -477,7 +507,7 @@
     const ladderOf = (code) => GRADES.ladders.findIndex((l) => l.codes.includes(code));
 
     app.innerHTML = `
-      <a class="back" href="#/">${ICON.back} All teas</a>
+      <a class="back" href="#/teas">${ICON.back} All teas</a>
       <div class="d-head"><div>
         <div class="no">Glossary</div>
         <h1>Tea grade letters</h1>
@@ -549,11 +579,13 @@
     gradeRefs = refs;
 
     // Method and notes: in the first screen only when there is no timer (e.g. whisked matcha)
+    const guides = TUT.methodsFor(tea);
     const notes = (tea.brew.method ? `<div class="method"><b>Method.</b> ${esc(tea.brew.method)}</div>` : "") +
       (tea.brew.inf ? `<div class="method"><b>Note.</b> ${esc(tea.brew.inf)}</div>` : "");
     app.innerHTML = `
       <section class="brew-view${tea.brew.s ? "" : " no-timer"}">
-      <a class="back" href="#/">${ICON.back} All teas</a>
+      <div class="back-row"><a class="back" href="#/teas">${ICON.back} All teas</a>
+        ${guides.length ? `<a class="guide-link" href="#/brew/${guides[0]}/${tea.id}">${ICON.guide} How to brew</a>` : ""}</div>
       <div class="d-head">
         <div>
           <div class="no">No. ${tea.no} · <span class="dot ${tea.type}"></span>${esc(TYPES[tea.type])}${tea.blend ? " blend" : ""}${tea.country ? " · " + esc(tea.country) : ""}</div>
@@ -597,6 +629,12 @@
       <button type="button" class="more-cue" id="moreCue">More about this tea <span aria-hidden="true">↓</span></button>
       </section>
       ${tea.brew.s && notes ? `<div class="after-view">${notes}</div>` : ""}
+
+      ${guides.length ? `
+      <section class="block">
+        <h2>How to brew</h2>
+        <div class="guide-cards">${guides.map((g) => guideCard(g, tea)).join("")}</div>
+      </section>` : ""}
 
       ${re ? `
       <section class="block" id="resteep">
@@ -826,12 +864,359 @@
     } catch { /* */ }
   }
 
+  // ---------- Brewing guides (step by step, in 3D) ----------
+  const valOf = (x, c) => (typeof x === "function" ? x(c) : x);
+  const fmtTemp = ([a, b]) => {
+    const conv = (c) => (prefs.temp === "F" ? toF(c) : c);
+    return `${a === b ? conv(a) : `${conv(a)}–${conv(b)}`} ${prefs.temp === "F" ? "°F" : "°C"}`;
+  };
+  const ROAST = /hojicha|houjicha|genmaicha|bancha/i;
+  // What a guide needs to know about the tea it is opened for: its own leaf, water and time
+  function tutCtx(m, tea) {
+    const b = tea.brew, q = qtyParts(tea);
+    const ml = b.serving ? b.ml : cupMl(tea);
+    const qty = `${q.val} ${q.unit}`;
+    const what = b.s ? "leaf" : "matcha";
+    const qtyLine = `Use ${qty} of ${what} ${b.serving ? `for one ${ml} ml serving` : `for ${ml} ml of water`}${prefs.qty === "tsp" ? ` (about ${fmtG((b.g * ml) / b.ml)} g)` : ""}`;
+    const re = b.re;
+    let second = null;
+    if (re && re.how === "same") {
+      const x = infusions(tea, "cup")[1];
+      if (x) second = { temp: fmtTemp(x.t), time: x.s === 0 ? "poured at once" : x.sLabel || fmtRange(x.s), now: x.s === 0 };
+    }
+    let pot;
+    if (re && re.how === "pot") {
+      const main = infusions(tea, "pot").filter((x) => !x.rinse), L = re.leaf;
+      const gen = (re.gen || []).length > 0;
+      pot = {
+        leafLine: (L.unit === "pot"
+          ? `Fill ${L.val} of the gaiwan or pot with leaf${L.sub && !/filled/.test(L.sub) ? ` (${L.sub})` : ""}: much more than for a cup.`
+          : `${L.val} g of leaf${L.sub ? `, ${L.sub}` : ""}.`) + (gen ? " This is the general teapot method for its kind of tea." : ""),
+        leafChip: L.unit === "pot" ? `${L.val} pot` : `${L.val} g`,
+        temp: fmtTemp(re.t || b.t), first: fmtRange(main[0].s), count: `×${main.length}`,
+        rinse: re.rinseS ? fmtRange(re.rinseS) : null,
+        more: re.sched ? `Then ${main.slice(1).map((x) => fmtRange(x.s)).join(", ")}: ${main.length} infusions in all, each a little longer.`
+          : re.add ? `Each later infusion ${fmtRange(re.add)} longer${re.n ? `, ${re.n} infusions` : ""}.`
+          : `${re.n ? re.n[0].toUpperCase() + re.n.slice(1) : "Several"} infusions of ${fmtRange(re.first)} each.`,
+        src: reSrcIds(re).filter((id) => id !== "nasaTea"),
+      };
+    } else {
+      pot = { leafLine: "A 110 ml gaiwan takes about 5 g of black tea or 8 g of rock oolong.", leafChip: "5–8 g", temp: fmtTemp(b.t),
+        first: "10–15 s", count: "", rinse: null, more: "Each infusion steeps a little longer than the last; the leaves give several.", src: ["wfcci", "w_gongfu"] };
+    }
+    const names = [tea.name, ...(tea.aka || []), (tea.guide && tea.guide.label) || ""].join(" ");
+    return {
+      kind: tea.type, hot: b.t[0] >= 95, tMax: b.t[1], qty, qtyLine, ml, second, pot,
+      liquor: m === "matcha" ? "matcha" : m === "mint" ? "mint" : ROAST.test(names) ? "oolong" : tea.type,
+      temp: fmtTemp(b.t), time: b.s ? b.sLabel || fmtRange(b.s) : "",
+      top: m === "glass" && TUT.topPour(tea),
+      rolled: (tea.type === "oolong" && !!(re && re.leaf && /^rolled/.test(re.leaf.sub))) || tea.id === "gunpowder",
+    };
+  }
+  function guideCard(id, tea, big) {
+    const M = TUT.M[id];
+    return `
+      <a class="guide-card${big ? " big" : ""}" href="#/brew/${id}${tea ? "/" + encodeURIComponent(tea.id) : ""}">
+        <span class="gc-icon" aria-hidden="true">${TUT.ICON[id]}</span>
+        <span class="gc-body">
+          <span class="gc-origin">${esc(M.origin)}</span>
+          <span class="gc-name">${esc(M.name)}</span>
+          <span class="gc-blurb">${esc(big ? M.blurb : M.aka)}</span>
+          ${big ? `<span class="gc-for">${esc(M.for)}</span>` : ""}
+        </span>
+      </a>`;
+  }
+  function renderBrewMenu() {
+    app.innerHTML = `
+      <div class="back-row"><a class="back" href="#/teas">${ICON.back} All teas</a></div>
+      <div class="d-head"><div>
+        <div class="no">Brewing guides</div>
+        <h1>How to brew</h1>
+        <p class="d-aka">Six ways to make tea, each shown step by step in 3D and sourced like the rest of the ledger. Opened from a tea's page, a guide uses that tea's own leaf, water and time.</p>
+      </div></div>
+      <div class="guide-grid">${TUT.ORDER.map((id) => guideCard(id, null, true)).join("")}</div>
+      ${footer()}`;
+  }
+
+  let tutKey = null;
+  document.addEventListener("keydown", (e) => {
+    if (!tutKey || e.altKey || e.ctrlKey || e.metaKey) return;
+    const tg = e.target;
+    if (tg && tg.closest && tg.closest("input, select, textarea, dialog")) return;
+    tutKey(e);
+  });
+  function renderTutorial(id, tea) {
+    const M = TUT.M[id], ex = !tea, t = tea || BY_ID[M.example];
+    const c = tutCtx(id, t);
+    const steps = M.steps.filter((st) => !st.when || st.when(c)).map((st) => ({
+      id: st.id, title: valOf(st.title, c), text: valOf(st.text, c), src: valOf(st.src, c) || [], chip: st.chip ? valOf(st.chip, c) || "" : "",
+    }));
+    const order = [];
+    const add = (sid) => { if (SOURCES[sid] && !order.includes(sid)) order.push(sid); };
+    steps.forEach((st) => st.src.forEach(add));
+    (M.notes || []).forEach((n) => n.src.forEach(add));
+    const num = Object.fromEntries(order.map((sid, i) => [sid, i + 1]));
+    const refs = (ids) => ids.map((sid) => num[sid]).filter(Boolean).sort((a, b) => a - b).map((n) => `<a href="#src-${n}" class="ref">[${n}]</a>`).join("");
+    const others = tea ? TUT.methodsFor(tea).filter((x) => x !== id) : TUT.ORDER.filter((x) => x !== id);
+    const users = TEAS.filter((x) => TUT.methodsFor(x)[0] === id);
+    const shown = users.filter((x) => !x.listed).concat(users.filter((x) => x.listed && !x.blend)).slice(0, 12);
+
+    app.innerHTML = `
+      <div class="back-row"><a class="back" href="${tea ? `#/tea/${encodeURIComponent(tea.id)}` : "#/brew"}">${ICON.back} ${tea ? esc(tea.name) : "All brewing guides"}</a>
+        ${tea ? `<a class="guide-link" href="#/brew">All guides</a>` : ""}</div>
+      <div class="d-head tut-head"><div>
+        <div class="no">Brewing guide · ${esc(M.origin)}</div>
+        <h1>${esc(M.name)}</h1>
+        <p class="d-aka">${esc(M.aka)}</p>
+      </div><span class="tut-icon" aria-hidden="true">${TUT.ICON[id]}</span></div>
+      <a class="tut-for" href="#/tea/${encodeURIComponent(t.id)}">
+        <span class="tf-lbl">${ex ? "Example" : "For"}</span>
+        <span class="tf-name">${esc(t.name)}</span>
+        <span class="tf-k">${esc([c.qty, c.temp, c.time].filter(Boolean).join(" · "))}</span>
+      </a>
+      ${ex ? `<p class="note-gen tut-ex">The figures are this example's. Opened from a tea's page, the guide uses that tea's own.</p>` : ""}
+      <div class="tut-stage-wrap">
+        <div class="stage tut-stage" id="stage">
+          <div class="stage-fallback" aria-hidden="true">${TUT.ICON[id]}</div>
+          <span class="stage-chip" id="stChip" hidden></span>
+          <span class="stage-count" id="stCount"></span>
+          <span class="stage-bar" aria-hidden="true"><i id="stBar"></i></span>
+        </div>
+        <div class="tut-now" aria-live="polite">
+          <div class="no" id="stNo"></div>
+          <h2 id="stTitle"></h2>
+          <p id="stText"></p>
+        </div>
+        <div class="tut-ctrls">
+          <button type="button" class="btn" id="stPrev" aria-label="Previous step">‹ Back</button>
+          <button type="button" class="btn" id="stPlay"></button>
+          <button type="button" class="btn" id="stReplay" aria-label="Play this step again" title="Play this step again">↺</button>
+          <button type="button" class="btn primary" id="stNext">Next ›</button>
+        </div>
+      </div>
+
+      <section class="block">
+        <h2>All steps</h2>
+        <ol class="tut-steps">${steps.map((st, i) => `
+          <li data-i="${i}"><button type="button" class="ts-go" data-i="${i}"><span class="ts-n">${i + 1}</span>${esc(st.title)}</button>
+            <p>${esc(st.text)} ${refs(st.src)}</p></li>`).join("")}
+        </ol>
+      </section>
+
+      ${(M.notes || []).length ? `
+      <section class="block">
+        <h2>Variation</h2>
+        <ul class="alts">${M.notes.map((n) => `<li>${esc(n.t)} ${refs(n.src)}</li>`).join("")}</ul>
+      </section>` : ""}
+
+      ${others.length ? `
+      <section class="block">
+        <h2>${tea ? "Also for this tea" : "Other guides"}</h2>
+        <div class="guide-cards">${others.map((g) => guideCard(g, tea)).join("")}</div>
+      </section>` : ""}
+
+      ${users.length ? `
+      <section class="block">
+        <h2>Brewed this way</h2>
+        <p class="map-note">${users.length} ${users.length === 1 ? "tea opens" : "teas open"} this guide first, among them:</p>
+        <div class="tea-chips">${shown.map((x) => `<a href="#/brew/${id}/${encodeURIComponent(x.id)}"><span class="dot ${x.type}"></span>${esc(x.name)}</a>`).join("")}</div>
+      </section>` : ""}
+
+      <section class="block">
+        <h2>Sources</h2>
+        <ol class="sources">${order.map((sid) => `
+          <li id="src-${num[sid]}"><span class="kind ${SOURCES[sid].kind}">${KIND_LABEL[SOURCES[sid].kind]}</span>[${num[sid]}]
+            <a href="${esc(SOURCES[sid].url)}" target="_blank" rel="noopener">${esc(SOURCES[sid].name)}</a></li>`).join("")}
+        </ol>
+        <p class="note-gen">The leaf, water and time in each step come from the tea's own page and its sources.</p>
+      </section>
+      ${footer()}`;
+
+    const $ = (s) => app.querySelector(s);
+    const n = steps.length, still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let i = Math.min(ui.tutStep && ui.tutStep.id === id ? ui.tutStep.i : 0, n - 1), playing = !still;
+    const durOf = (st) => (stage ? stage.dur(st.id) : 6);
+    const setPlay = () => { const b = $("#stPlay"); b.textContent = playing ? "Pause" : i === n - 1 ? "Play all" : "Play"; b.setAttribute("aria-pressed", String(playing)); };
+    const bar = $("#stBar");
+    function schedule() {
+      clearTimeout(tutTimer);
+      bar.style.transition = "none"; bar.style.width = playing ? "0%" : "100%"; void bar.offsetWidth;
+      if (!playing) return;
+      const d = durOf(steps[i]);
+      bar.style.transition = `width ${d}s linear`; bar.style.width = "100%";
+      tutTimer = setTimeout(() => { if (i < n - 1) show(i + 1); else { playing = false; setPlay(); } }, (d + 1.4) * 1000);
+    }
+    function show(k) {
+      i = Math.max(0, Math.min(n - 1, k)); ui.tutStep = { id, i };
+      const st = steps[i];
+      $("#stNo").textContent = `Step ${i + 1} of ${n}`;
+      $("#stTitle").textContent = st.title;
+      $("#stText").innerHTML = `${esc(st.text)} ${refs(st.src)}`;
+      $("#stCount").textContent = `${i + 1} / ${n}`;
+      const chip = $("#stChip"); chip.hidden = !st.chip; chip.textContent = st.chip;
+      $("#stPrev").disabled = i === 0; $("#stNext").disabled = i === n - 1;
+      app.querySelectorAll(".tut-steps li").forEach((li) => li.toggleAttribute("data-on", +li.dataset.i === i));
+      if (stage) stage.step(st.id);
+      setPlay(); schedule();
+    }
+    $("#stPrev").addEventListener("click", () => show(i - 1));
+    $("#stNext").addEventListener("click", () => show(i + 1));
+    $("#stReplay").addEventListener("click", () => { if (stage) stage.replay(); schedule(); });
+    $("#stPlay").addEventListener("click", () => { playing = !playing; if (playing && i === n - 1) { show(0); return; } setPlay(); schedule(); });
+    app.querySelectorAll(".ts-go").forEach((b) => b.addEventListener("click", () => {
+      show(+b.dataset.i);
+      $(".tut-stage-wrap").scrollIntoView({ behavior: still ? "auto" : "smooth", block: "start" });
+    }));
+    tutKey = (e) => { if (e.key === "ArrowRight") show(i + 1); else if (e.key === "ArrowLeft") show(i - 1); };
+    show(i);
+    mountStage($("#stage"), M.scene, { kind: c.kind, liquor: c.liquor, hot: c.hot, top: c.top, rolled: c.rolled }, () => show(i));
+  }
+
+  // ---------- Landing ----------
+  const FEATURED = ["gyokuro", "darjeeling-chamong-ff-op", "tie-guan-yin", "silver-needle", "longjing", "puerh-shou", "matcha", "earl-grey"];
+  const KIND_ORDER = ["white", "green", "yellow", "oolong", "black", "dark", "herbal"];
+  function renderLanding() {
+    const countries = new Set(TEAS.flatMap((t) => String(t.country || "").split(/\s*·\s*/)).filter((x) => x && x !== "Blend")).size;
+    const byKind = KIND_ORDER.map((k) => ({ k, n: TEAS.filter((t) => t.type === k).length })).filter((x) => x.n);
+    const srcKinds = ["official", "producer", "industry", "study", "reference"].map((k) => ({ k, n: Object.values(SOURCES).filter((s) => s.kind === k).length }));
+    const feat = FEATURED.map((id) => BY_ID[id]).filter(Boolean);
+    app.innerHTML = `
+      <section class="lp-hero">
+        <div class="lp-copy">
+          <div class="lp-head">
+            <div class="no">A ledger of ${TEAS.length} teas from ${countries} countries</div>
+            <h1>Tea Encyclopedia</h1>
+            <p class="lp-lede">How much leaf, what temperature and how long. Every figure names its source, from Japan's tea chambers to the gardens of Darjeeling.</p>
+          </div>
+          <form class="lp-search" id="lpSearch" role="search">
+            <label class="search">${ICON.search}
+              <input id="lpQ" type="search" inputmode="search" autocomplete="off" enterkeyhint="search" placeholder="Search a tea, a country, a kind…" aria-label="Search teas">
+            </label>
+            <button class="btn primary" type="submit">Search</button>
+          </form>
+          <div class="lp-cta">
+            <a class="btn" href="#/teas">Open the ledger</a>
+            <a class="btn" href="#/brew">${ICON.guide} Brewing guides</a>
+          </div>
+        </div>
+        <div class="lp-art">
+          <div class="lp-sun" aria-hidden="true"></div>
+          <div class="stage lp-stage" id="heroStage"><div class="stage-fallback" aria-hidden="true">${TUT.ICON.western}</div></div>
+          <p class="lp-hint" aria-hidden="true">Drag to turn the table</p>
+        </div>
+      </section>
+
+      <section class="lp-band lp-three">
+        <div class="lp-text">
+          <h2 class="lp-h">Three numbers for every tea</h2>
+          <p>Leaf, water and steeping time, scaled to your cup, in grams or teaspoons and °C or °F. A timer sits under them, and teas that brew more than once step through each infusion.</p>
+          <div class="lp-pick" role="group" aria-label="Example teas">${feat.map((t, i) => `<button type="button" data-i="${i}" aria-pressed="${i === 0}">${esc(t.name.replace(/\s*\(.*\)$/, ""))}</button>`).join("")}</div>
+        </div>
+        <div class="lp-card">
+          <div class="label-card" id="lpCard"></div>
+          <a class="lp-open" id="lpOpen" href="#/teas">Open this tea ›</a>
+        </div>
+      </section>
+
+      <section class="lp-band">
+        <h2 class="lp-h">${TEAS.length} teas, one square each</h2>
+        <p class="lp-sub">From the palest whites to dark, fermented pu-erh, and the herbal infusions after them. Tap a kind to see its teas.</p>
+        <div class="lp-kinds" id="lpKinds">${byKind.map(({ k, n }, r) => `
+          <a class="lk" href="#/teas" data-type="${k}">
+            <span class="lk-head"><span class="dot ${k}"></span>${TYPES[k]} <i>${n}</i></span>
+            <span class="lk-sq ${k}" style="--r:${r}">${"<b></b>".repeat(n)}</span>
+          </a>`).join("")}
+        </div>
+      </section>
+
+      <section class="lp-band">
+        <h2 class="lp-h">Brew it step by step</h2>
+        <p class="lp-sub">Six ways to make tea, drawn in 3D: the Japanese kyusu, a bowl of matcha, gongfu cha in a gaiwan, green tea in a glass, Maghrebi mint tea and the everyday teapot. Each tea links to the ones that suit it.</p>
+        <div class="guide-grid">${TUT.ORDER.map((id) => guideCard(id, null, false)).join("")}</div>
+      </section>
+
+      <section class="lp-band lp-src">
+        <div>
+          <h2 class="lp-h">Every figure has a source</h2>
+          <p class="lp-sub">Values come first from official tea bodies, then producers, industry associations and studies. Where only a guideline for the whole kind of tea exists, the value is marked <b class="gen-mark">*</b>.</p>
+        </div>
+        <ul class="lp-kinds-src">${srcKinds.filter((x) => x.n).map(({ k, n }) => `<li><b>${n}</b><span class="kind ${k}">${KIND_LABEL[k]}</span></li>`).join("")}</ul>
+      </section>
+
+      <section class="lp-band lp-feats">
+        <div class="lf">${ICON.time}<h3>A timer for each tea</h3><p>Start it from the brewing card. It rings and vibrates when the leaves are ready.</p></div>
+        <div class="lf">${ICON.star}<h3>Quick access</h3><p>Star the teas you drink and they stay at the top of the list, saved on this device.</p></div>
+        <div class="lf"><svg viewBox="0 0 24 24"><rect x="6" y="2.5" width="12" height="19" rx="2"/><path d="M10 18.5h4"/></svg><h3>On your phone</h3><p>Install it from Settings: it opens full screen and works without a connection.</p></div>
+      </section>
+
+      <section class="lp-band lp-start">
+        <div>
+          <h2 class="lp-h">Open straight to the list?</h2>
+          <p class="lp-sub">Choose where the app starts. This page stays a tap away in the footer, and the choice is also in Settings.</p>
+        </div>
+        <div class="seg" data-pref="start" role="group" aria-label="Start page">
+          <button type="button" value="landing">This welcome page</button>
+          <button type="button" value="list">The tea list</button>
+        </div>
+      </section>
+      ${footer()}`;
+
+    // search: carries the words to the list
+    app.querySelector("#lpSearch").addEventListener("submit", (e) => {
+      e.preventDefault();
+      ui.q = app.querySelector("#lpQ").value.trim(); ui.type = "all"; ui.limit = PAGE; ui.scroll = 0;
+      location.hash = "#/teas";
+    });
+    app.querySelectorAll(".lk").forEach((a) => a.addEventListener("click", () => { ui.type = a.dataset.type; ui.q = ""; ui.limit = PAGE; ui.scroll = 0; ui.view = "list"; }));
+    app.querySelector('.seg[data-pref="start"]').addEventListener("click", (e) => {
+      const b = e.target.closest("button"); if (!b) return;
+      prefs.start = b.value; savePrefs(); syncStartSeg();
+      toast(b.value === "list" ? "The app will open on the tea list" : "The app will open on this page");
+    });
+    syncStartSeg();
+
+    // the brewing card, cycling through a few teas
+    let fi = 0;
+    const card = app.querySelector("#lpCard");
+    const showTea = (k, anim) => {
+      fi = k; const t = feat[k];
+      const q = qtyParts(t), tp = tempParts(t), s = timeParts(t);
+      card.innerHTML = `
+        <div class="label-head">${esc(t.name)}</div>
+        <div class="stats">
+          <div class="stat"><div class="lbl">Leaf</div><div class="val">${esc(q.val)}<small> ${esc(q.unit)}</small></div><div class="sub">${esc(q.sub)}</div></div>
+          <div class="stat"><div class="lbl">Water</div><div class="val">${esc(tp.val)}<small>${esc(tp.unit)}</small></div><div class="sub">${esc(tp.sub)}</div></div>
+          <div class="stat"><div class="lbl">Steep</div><div class="val">${esc(s.val)}<small> ${esc(s.unit)}</small></div><div class="sub">${esc(s.sub)}</div></div>
+        </div>
+        <div class="label-foot">${esc(t.region || t.country || "")}</div>`;
+      if (anim) card.querySelectorAll(".val, .label-head").forEach((el, j) => { el.style.animationDelay = `${j * 70}ms`; el.classList.add("press"); });
+      app.querySelector("#lpOpen").href = `#/tea/${encodeURIComponent(t.id)}`;
+      app.querySelectorAll(".lp-pick button").forEach((b) => b.setAttribute("aria-pressed", String(+b.dataset.i === k)));
+    };
+    showTea(0, false);
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const cycle = () => { clearInterval(cycleTimer); if (!still) cycleTimer = setInterval(() => showTea((fi + 1) % feat.length, true), 4200); };
+    app.querySelector(".lp-pick").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) { showTea(+b.dataset.i, true); cycle(); } });
+    cycle();
+
+    // the squares ripple once when they come into view
+    const kinds = app.querySelector("#lpKinds");
+    if (!still && "IntersectionObserver" in window) {
+      const io = new IntersectionObserver(([en]) => { if (en.isIntersecting) { kinds.classList.add("ripple"); io.disconnect(); } }, { threshold: 0.3 });
+      io.observe(kinds);
+    }
+    mountStage(app.querySelector("#heroStage"), "hero", {});
+  }
+  function syncStartSeg() {
+    document.querySelectorAll('.seg[data-pref="start"] button').forEach((b) => b.setAttribute("aria-pressed", String(prefs.start === b.value)));
+  }
+
   // ---------- Footer ----------
   function footer() {
     return `
       <footer class="foot">
         <p><b>About the data.</b> Brewing values come from official and regional tea bodies, tea producers and industry associations wherever possible; every tea lists its sources, and values marked <b>*</b> are general guidance for the tea's category. Treat them as starting points and adjust to taste.</p>
-        <p><a href="#/grades">Grade letters explained</a>: what OP, FOP, TGFOP1 and the rest mean.</p>
+        <p><a href="#/brew">Brewing guides</a>: six ways to make tea, step by step in 3D. <a href="#/grades">Grade letters explained</a>: what OP, FOP, TGFOP1 and the rest mean. <a href="#/welcome">Welcome page</a>.</p>
         <p>Your saved teas and unit settings are stored only on this device.</p>
       </footer>`;
   }
@@ -841,11 +1226,16 @@
   function syncDialog() {
     dlg.querySelectorAll(".seg[data-pref]").forEach((seg) => seg.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(prefs[seg.dataset.pref]) === b.value)));
   }
+  let dlgPrefs = "";
   dlg.querySelectorAll(".seg[data-pref] button").forEach((b) => b.addEventListener("click", () => {
     prefs[b.parentElement.dataset.pref] = b.value; savePrefs(); syncDialog();
   }));
-  document.getElementById("settingsBtn").addEventListener("click", () => { syncDialog(); dlg.showModal(); });
-  dlg.addEventListener("close", () => { ui.scroll = window.scrollY; route(); });
+  document.getElementById("settingsBtn").addEventListener("click", () => { syncDialog(); dlgPrefs = JSON.stringify(prefs); dlg.showModal(); });
+  dlg.addEventListener("close", () => {
+    if (JSON.stringify(prefs) === dlgPrefs) return; // nothing changed: leave the page as it is
+    if (page === "landing") { syncStartSeg(); return; }
+    ui.scroll = window.scrollY; route();
+  });
 
   // ---------- Toast ----------
   let toastEl, toastT;

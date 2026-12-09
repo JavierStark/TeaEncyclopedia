@@ -1,12 +1,13 @@
 /* Service worker: makes the site installable and usable offline.
    App files: network first (updates show at once), cache as the offline fallback.
-   Leaflet and web fonts: cache first. Map tiles are not cached (OSM tile policy). */
-const CACHE = 'teaenc-v4';
+   Leaflet, Three.js and web fonts: cache first. Map tiles are not cached (OSM tile policy). */
+const CACHE = 'teaenc-v5';
 const SHELL = [
-  './', 'index.html', 'css/style.css', 'js/teas.js', 'js/catalog.js', 'js/app.js',
+  './', 'index.html', 'css/style.css', 'js/teas.js', 'js/catalog.js', 'js/tutorials.js', 'js/stage3d.js', 'js/app.js',
   'manifest.webmanifest', 'icons/icon-192.png', 'icons/favicon-32.png',
   'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css',
   'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js',
+  'https://unpkg.com/three@0.168.0/build/three.module.min.js',
 ];
 
 self.addEventListener('install', e => {

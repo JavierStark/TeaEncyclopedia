@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#f3ecdc">
-  <meta name="description" content="Tea Encyclopedia — how much leaf, what temperature and how long, for teas from around the world, with origin maps and sources.">
+  <meta name="description" content="Tea Encyclopedia — how much leaf, what temperature and how long, for teas from around the world, with origin maps, sources and step-by-step 3D brewing guides.">
   <title>Tea Encyclopedia</title>
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
   <link rel="manifest" href="manifest.webmanifest">
@@ -17,7 +17,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&family=Libre+Caslon+Text:ital,wght@0,400;0,700;1,400&display=swap">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
-  <link rel="stylesheet" href="css/style.css?v=5528fe4d31">
+  <link rel="stylesheet" href="css/style.css?v=f300097c52">
 </head>
 <body>
   <header class="topbar">
@@ -25,16 +25,20 @@
       <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 6C18 18 14 30 18 42c3 9 10 14 14 16 4-2 11-7 14-16 4-12 0-24-14-36z"/><path d="M32 14v40" class="vein"/></svg>
       <span>Tea Encyclopedia</span>
     </a>
-    <button class="icon-btn" id="settingsBtn" aria-label="Units and settings" aria-haspopup="dialog">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>
-    </button>
+    <nav class="top-nav" aria-label="Main">
+      <a class="top-link" href="#/teas">Teas</a>
+      <a class="top-link" href="#/brew">Guides</a>
+      <button class="icon-btn" id="settingsBtn" aria-label="Units and settings" aria-haspopup="dialog">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>
+      </button>
+    </nav>
   </header>
 
   <main id="app" tabindex="-1"></main>
 
   <dialog id="settings" aria-labelledby="settingsTitle">
     <form method="dialog">
-      <h2 id="settingsTitle">Units</h2>
+      <h2 id="settingsTitle">Settings</h2>
       <div class="setting">
         <span class="label">Quantity</span>
         <div class="seg" data-pref="qty">
@@ -59,6 +63,13 @@
           <button value="350" type="button">350 ml</button>
         </div>
       </div>
+      <div class="setting">
+        <span class="label">Start page</span>
+        <div class="seg" data-pref="start">
+          <button value="landing" type="button">Welcome page</button>
+          <button value="list" type="button">Tea list</button>
+        </div>
+      </div>
       <div class="setting install" id="installRow" hidden>
         <span class="label">App</span>
         <button class="btn" id="installBtn" type="button">Install on this device</button>
@@ -70,8 +81,10 @@
   </dialog>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
-  <script src="js/teas.js?v=de0c86c43b"></script>
+  <script src="js/teas.js?v=238263384d"></script>
   <script src="js/catalog.js?v=fedbc29c78"></script>
-  <script src="js/app.js?v=e64f5a2fa6"></script>
+  <script src="js/tutorials.js?v=b6b9a21cb3"></script>
+  <script src="js/stage3d.js?v=62aaf07c02"></script>
+  <script src="js/app.js?v=b7cad34fe8"></script>
 </body>
 </html>

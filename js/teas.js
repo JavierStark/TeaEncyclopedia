@@ -91,6 +91,10 @@ window.TEA_DATA = (function () {
     w_gongfu: { name: "Wikipedia — Gongfu tea", url: "https://en.wikipedia.org/wiki/Gongfu_tea", kind: "reference" },
     w_gyokuro: { name: "Wikipedia — Gyokuro", url: "https://en.wikipedia.org/wiki/Gyokuro", kind: "reference" },
     teeverband: { name: "German Tea & Herbal Infusions Association (Teeverband) — Brewing infusions", url: "https://www.teeverband.de/alles-ueber-tee/zubereitung/aufguss/", kind: "industry" },
+    // ---- Brewing guides (step-by-step methods)
+    tideNews: { name: "Chao News (Zhejiang), 2025 — Spring tea brewing: glassware, water temperature, top- and middle-pouring", url: "https://tidenews.com.cn/news.html?id=3095701", kind: "reference" },
+    wfcci: { name: "World Federation of Chinese Catering Industry, on Google Arts & Culture — How to brew a perfect cup of Chinese tea", url: "https://artsandculture.google.com/story/RAWx-foA64UQRw", kind: "industry" },
+    w_mint: { name: "Wikipedia — Maghrebi mint tea", url: "https://en.wikipedia.org/wiki/Maghrebi_mint_tea", kind: "reference" },
     unileverCtc: { name: "Unilever (tea producer) — Patent US7108877: CTC tea and its fast infusion rate", url: "https://patents.google.com/patent/US7108877", kind: "producer" },
     nasaTea: { name: "NASA Human Research Program (2024) — Microbial survival in brewed tea", url: "https://ntrs.nasa.gov/api/citations/20240000669/downloads/MICROBIAL%20SURVIVAL%20IN%20BREWED%20TEA.pdf", kind: "official" },
 

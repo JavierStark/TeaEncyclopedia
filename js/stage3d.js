@@ -124,6 +124,7 @@
     try { renderer = new T.WebGLRenderer({ antialias: true, alpha: true, stencil: true, powerPreference: "low-power" }); }
     catch { return null; }
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.localClippingEnabled = true; // liquid in clear glass is cut level
     renderer.setClearColor(0x000000, 0);
     const canvas = renderer.domElement;
     canvas.className = "stage-canvas";
@@ -236,6 +237,7 @@
       g.add(body);
       g.userData.inner = inner; // [[r, y]] from the bottom up
       const yb = inner[0][1], yt = inner[inner.length - 1][1];
+      g.userData.innerTop = yt; g.userData.innerBot = yb;
       g.userData.levelY = (l) => lerp(yb + 0.004, yt - 0.01, clamp(l));
       g.userData.rAt = (y) => {
         for (let i = 1; i < inner.length; i++) if (y <= inner[i][1]) { const [r0, y0] = inner[i - 1], [r1, y1] = inner[i]; return lerp(r0, r1, clamp((y - y0) / (y1 - y0 || 1))); }
@@ -251,7 +253,8 @@
       const sw = new T.Group(); sw.add(surf); g.add(sw);
       g.userData.surf = surf; g.userData.sw = sw;
       if (o.glass) {
-        const lb = new T.Mesh(new T.BufferGeometry(), new T.MeshToonMaterial({ color: o.liquor ?? LIQ.water, gradientMap: grad, transparent: true, opacity: 0.9 })); lb.renderOrder = 3; // drawn after the glass, so the pale glass does not wash the tea out lb.visible = false;
+        const lb = new T.Mesh(new T.BufferGeometry(), new T.MeshToonMaterial({ color: o.liquor ?? LIQ.water, gradientMap: grad, transparent: true, opacity: 0.9 })); lb.visible = false;
+        lb.renderOrder = 3; // drawn after the glass, so the pale glass does not wash the tea out
         g.add(lb); g.userData.lbody = lb; g.userData.lastL = -1;
       }
       g.userData.rimY = outer[outer.length - 1][1];
@@ -282,6 +285,20 @@
       g.userData.sw.quaternion.copy(tmpQ.invert());
       const r0 = g.userData.rAt(y); let r = r0;
       for (let it = 0; it < 6; it++) r = Math.min(r0, Math.min(g.userData.rAt(y + r * sn), g.userData.rAt(y - r * sn)) / cs);
+      // and it can't rise over the rim or sink through the bottom: tipped far, the liquid is pouring out, so show less of it
+      if (sn > 0.02) r = Math.min(r, (g.userData.innerTop - 0.006 - y) / sn, (y - g.userData.innerBot) / sn);
+      // check the whole edge (a pot's belly and shoulder curve differently all round) and shrink until it fits
+      if (sn > 0.02) for (let it = 0; it < 10; it++) {
+        let ok = true;
+        for (let a = 0; a < 16 && ok; a++) {
+          const q = tmpV2.set(Math.cos(a / 16 * Math.PI * 2) * r, 0, -Math.sin(a / 16 * Math.PI * 2) * r).applyQuaternion(g.userData.sw.quaternion);
+          const yy = y + q.y;
+          if (yy > g.userData.innerTop - 0.004 || yy < g.userData.innerBot || Math.hypot(q.x, q.z) > g.userData.rAt(yy) - 0.004) ok = false;
+        }
+        if (ok) break;
+        r *= 0.88;
+      }
+      if (r < 0.3 * r0 && sn > 0.3) { surf.visible = false; if (g.userData.lbody) g.userData.lbody.visible = false; return; }
       r *= sn > 0.05 ? 0.96 : 1;
       // inside a lidded pot tipped to pour, the surface can't be seen: hide it rather than let it touch the wall
       if (g.userData.lid && !g.userData.lbody && sn > 0.4) { surf.visible = false; return; }
@@ -301,13 +318,16 @@
       const lb = g.userData.lbody;
       if (lb) {
         lb.visible = true; lb.material.color.copy(body);
-        if (Math.abs(l - g.userData.lastL) > 0.004) {
-          g.userData.lastL = l;
-          const pts = g.userData.inner.filter(([, yy]) => yy < y).map(([rr, yy]) => V2(rr - 0.004, yy));
+        // the body fills the vessel's whole inside and is cut by a level plane through the surface, so the tea stays
+        // level when the glass tips instead of tipping with it
+        if (g.userData.lastL < 0) {
+          g.userData.lastL = 1;
+          const pts = g.userData.inner.map(([rr, yy]) => V2(Math.max(0, rr - 0.004), yy));
           pts.unshift(V2(0, g.userData.inner[0][1]));
-          pts.push(V2(g.userData.rAt(y) - 0.004, y));
           lb.geometry.dispose(); lb.geometry = new T.LatheGeometry(pts, 36);
+          lb.material.clippingPlanes = [g.userData.level = new T.Plane(new T.Vector3(0, -1, 0), 0)];
         }
+        g.userData.level.constant = g.userData.sw.getWorldPosition(tmpV2).y;
       }
     }
 
@@ -925,6 +945,21 @@
         const n = Math.ceil(((id && SC.dur && SC.dur[id]) || 3) / dt) + 20;
         for (let f = 0; f < n; f++) {
           clock += dt; advance(clock, dt); scene.updateMatrixWorld(true);
+          // liquid stays inside its vessel, however the vessel is carried or tipped
+          vessels.forEach((g) => {
+            const sf = g.userData.surf;
+            if (!sf || !shown(sf) || !g.userData.innerTop) return;
+            let worst = 0;
+            for (let a = 0; a < 24; a++) {
+              const q = g.worldToLocal(sf.localToWorld(pv.set(Math.cos(a / 24 * Math.PI * 2), Math.sin(a / 24 * Math.PI * 2), 0)));
+              const out = Math.max(q.y - g.userData.innerTop, g.userData.innerBot - q.y, Math.hypot(q.x, q.z) - g.userData.rAt(q.y));
+              worst = Math.max(worst, out);
+            }
+            if (worst > 0.008) {
+              const key = id + ": liquid out of " + g.userData.key, t = +(clock - t0).toFixed(2);
+              const h = hits[key] || (hits[key] = { from: t, to: t, pts: 0 }); h.to = t; h.pts = Math.max(h.pts, +worst.toFixed(3));
+            }
+          });
           // every pour must land inside the vessel it is meant for
           streams.forEach((st) => {
             const to = st.landTo;
@@ -1229,7 +1264,7 @@
       S.sifter = actor(B.sifter(), 1.2, 0.04, 0.85, 0.22); S.sifter.userData.home.s = 0;
       const pw = new T.Mesh(new T.CircleGeometry(0.17, 28), new T.MeshToonMaterial({ color: 0x7d9a35 })); pw.rotation.x = -Math.PI / 2; pw.position.y = -0.024; S.sifter.add(pw); S.sifterPw = pw;
       S.chakin = actor(B.chakin(), -0.5, 0, 0.88, 0.1);
-      S.waste = actor(B.kensui(), -1.05, 0, -0.35, 0.28);
+      S.waste = actor(B.kensui(), -0.55, 0, -0.95, 0.28); // behind the bowl, clear of the kettle's way to it
       // powder: a mound that grows in the bowl, and grains that fall
       const mound = new T.Mesh(new T.ConeGeometry(0.13, 0.075, 24).translate(0, 0.0375, 0), new T.MeshToonMaterial({ color: 0x7d9a35 }));
       mound.position.y = 0.026; mound.scale.setScalar(0.001); S.bowl.add(mound); S.mound = mound; S.set("mound", 0);

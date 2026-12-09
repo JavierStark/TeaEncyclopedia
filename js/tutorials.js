@@ -3,7 +3,7 @@
  *
  * Every step names its sources (ids in TEA_DATA.SOURCES). Step text is written from a context `c` built from the
  * tea the guide was opened from (its own leaf, water and time), or from the guide's example tea.
- *   c.qty, c.qtyLine, c.temp, c.time, c.ml, c.hot (boiling water), c.second (2nd brew), c.pot (teapot plan),
+ *   c.qty, c.qtyLine, c.temp, c.time, c.ml, c.hot (boiling water), c.second (2nd brew), c.pot (gaiwan figures),
  *   c.top (top-pouring, for downy buds such as Biluochun), c.kind (type of tea)
  */
 window.TEA_TUTORIALS = (function () {
@@ -171,7 +171,6 @@ window.TEA_TUTORIALS = (function () {
     else if (!t.blend && ["green", "yellow", "white"].includes(t.type)) m.push("glass");
     if (!t.blend && ["oolong", "dark"].includes(t.type)) m.push("gongfu");
     if (!jp || t.blend) m.push("western");
-    if (!t.blend && t.brew.re && t.brew.re.how === "pot" && !m.includes("gongfu")) m.push("gongfu");
     return [...new Set(m)];
   }
   const topPour = (t) => TOP.test([t.name, ...(t.aka || [])].join(" "));

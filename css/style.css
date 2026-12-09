@@ -460,6 +460,13 @@ body[data-page="landing"] main { max-width: 1120px; }
 .gc-icon svg { width: 54px; height: 54px; fill: none; stroke: var(--ink); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .gc-icon svg .b { stroke: var(--vermilion); stroke-width: 2; }
 .gc-icon svg .h { stroke: var(--oxblood); stroke-width: 2.4; }
+/* guide icons: ink line drawings with paper-filled shapes (so nearer things hide what is behind), tea and leaf washes, steam */
+svg.gi .w { fill: var(--paper-2); }
+svg.gi .t { fill: var(--c-yellow); fill-opacity: .42; stroke: none; }
+svg.gi .g { fill: var(--c-green); fill-opacity: .6; stroke: none; }
+svg.gi .s { stroke: var(--ink-3); stroke-width: 1.1; }
+svg.gi .st { stroke: var(--c-yellow); stroke-width: 1.9; }
+svg.gi .hf { fill: var(--oxblood); }
 .gc-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .gc-origin { font-family: var(--caps); letter-spacing: .12em; font-size: .74rem; color: var(--oxblood); }
 .gc-name { font-family: var(--display); font-size: 1.28rem; line-height: 1.1; }

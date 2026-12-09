@@ -8,12 +8,12 @@
  */
 window.TEA_TUTORIALS = (function () {
   const ICON = {
-    western: '<svg viewBox="0 0 64 64"><path d="M14 30c0-8 8-13 18-13s18 5 18 13v6c0 9-8 15-18 15S14 45 14 36z"/><path d="M24 17c0-4 4-6 8-6s8 2 8 6"/><circle cx="32" cy="9" r="2"/><path d="M50 30c5-2 8 1 7 5-1 3-4 4-7 4"/><path d="M14 29l-6-9 4-1M20 51h24"/><path d="M16 36h32" class="b"/></svg>',
-    kyusu: '<svg viewBox="0 0 64 64"><path d="M16 30c0-5 7-9 16-9s16 4 16 9v4c0 8-7 13-16 13s-16-5-16-13z"/><path d="M24 21c1-3 4-5 8-5s7 2 8 5"/><path d="M47 33l9-6M16 33l-8-3"/><path d="M33 30l16-12" class="h"/><path d="M20 47h24"/></svg>',
-    matcha: '<svg viewBox="0 0 64 64"><path d="M8 34h40c0 10-8 17-20 17S8 44 8 34z"/><path d="M16 51h24"/><path d="M14 34c2-3 8-4 14-4s12 1 14 4" class="b"/><path d="M52 10v12M48 22c0 6 2 12 4 12s4-6 4-12zM50 26l-1 8M54 26l1 8M52 26v8"/></svg>',
-    gongfu: '<svg viewBox="0 0 64 64"><path d="M12 40h28"/><path d="M15 40c0-9 5-15 11-15s11 6 11 15"/><path d="M14 25h24"/><path d="M26 25c0-3-2-4-2-6h4c0 2-2 3-2 6"/><path d="M44 30h10v14c0 3-2 5-5 5s-5-2-5-5z"/><path d="M54 32l4-2"/><path d="M8 50h50" class="b"/><path d="M14 55h8M30 55h8M46 55h8"/></svg>',
-    glass: '<svg viewBox="0 0 64 64"><path d="M20 8h24l-3 46H23z"/><path d="M22 24h20" class="b"/><path d="M28 44c2-4 6-5 8-2M30 34c1-3 4-4 6-2M27 52c2-3 5-3 7-1"/><path d="M18 58h28"/></svg>',
-    mint: '<svg viewBox="0 0 64 64"><path d="M16 46c0-9 6-14 14-14s14 5 14 14H16z"/><path d="M22 32l8-12 8 12"/><circle cx="30" cy="17" r="2"/><path d="M44 42c6 0 9-8 14-16"/><path d="M16 42l-5-6"/><path d="M14 51h32"/><path d="M50 40h8l-1 14h-6z" class="b"/></svg>',
+    western: '<svg class="gi" viewBox="0 0 64 64"><path class="s" d="M27 12c-2-3 2-4 0-7M33 13c-2-3 2-4 0-7"/><path d="M10 33c-6 0-8 4-7 8s5 5 8 4"/><path class="w" d="M41 35c5-1 7-6 11-11l2.5 1.5c-3 6-6 12-12 15z"/><path class="w" d="M9 37c0-10 8-15 18-15s18 5 18 15c0 9-7 15-18 15S9 46 9 37z"/><path class="b" d="M10 40c8 3 26 3 34 0"/><path class="w" d="M17 23c2-4 6-5 10-5s8 1 10 5"/><circle class="w" cx="27" cy="15.6" r="2.4"/><path class="w" d="M41 55.5c2 1.5 18 1.5 21 0"/><path class="w" d="M43 45h17c0 6-3.5 9-8.5 9S43 51 43 45z"/><path class="t" d="M44.5 46h14c-.4 1.2-3 2-7 2s-6.6-.8-7-2z"/><path d="M60 47c3 0 3.5 4 0 5"/></svg>',
+    kyusu: '<svg class="gi" viewBox="0 0 64 64"><path class="s" d="M27 13c-2-3 2-4 0-7"/><path class="hf" d="M40 33l14-12.5c1.6-1.4 3.8-1.2 5 .3s1 3.6-.6 4.9L44.6 38z"/><path class="w" d="M13 36c-4-.5-7-3-9-6.5l2.6-1.4c1.6 2.4 4 3.9 6.9 4.2z"/><path class="w" d="M11 38c0-8 8-12 17-12s17 4 17 12-7 13-17 13-17-5-17-13z"/><path d="M18 50l-1 3h22l-1-3"/><path class="w" d="M18 27c2-3.5 6-4.6 10-4.6s8 1.1 10 4.6"/><path class="w" d="M26 22.4c0-2.6 1-3.6 2-3.6s2 1 2 3.6"/><path class="b" d="M12 39c7 2.5 25 2.5 32 0"/><path class="w" d="M48 42h11l-1 11.5c0 .8-.6 1.5-1.5 1.5h-6c-.9 0-1.5-.7-1.5-1.5z"/><path class="t" d="M48.6 44h9.8l-.2 2.2h-9.4z"/></svg>',
+    matcha: '<svg class="gi" viewBox="0 0 64 64"><path class="s" d="M19 24c-2-3 2-4 0-7M26 24c-2-3 2-4 0-7"/><path class="w" d="M3 33h40c0 11-8.5 18-20 18S3 44 3 33z"/><path class="g" d="M5 33c1.5-1.8 8.5-2.8 18-2.8s16.5 1 18 2.8c-1.5 1.8-8.5 2.8-18 2.8S6.5 34.8 5 33z"/><path d="M3 33c2-2 10-3.2 20-3.2S41 31 43 33"/><path d="M15 50.5l1 3.5h14l1-3.5"/><path class="b" d="M6 39c8 3 26 3 34 0"/><path class="w" d="M50.5 7h4.5v21h-4.5z"/><path class="w" d="M50.5 28c-5 2.5-7.5 8-6.8 14.5.4 2 2.4 4 4.5 4.5h8.6c2.1-.5 4.1-2.5 4.5-4.5.7-6.5-1.8-12-6.8-14.5z"/><path d="M48.5 31.5c-2.2 3.4-2.8 8-1.6 13M51 30.5c-1.4 4-1.6 10-.4 16M54.5 30.5c1.4 4 1.6 10 .4 16M57 31.5c2.2 3.4 2.8 8 1.6 13"/><path class="b" d="M49 30.5h7.5"/><path d="M42 55h21"/></svg>',
+    gongfu: '<svg class="gi" viewBox="0 0 64 64"><path class="s" d="M19 15c-2-3 2-4 0-7"/><path class="w" d="M2 47.5h60v4H2z"/><path d="M6 51.5v3.5M58 51.5v3.5M10 49.5h44"/><path class="w" d="M5 45c0-1.8 6.5-2.4 14.5-2.4S34 43.2 34 45s-6.5 2.5-14.5 2.5S5 46.8 5 45z"/><path class="w" d="M9.5 31h20c0 8-4 13.5-10 13.5S9.5 39 9.5 31z"/><path class="b" d="M11 35.5c4 1.4 13 1.4 17 0"/><path class="w" d="M8 31c0-5 5-8 11.5-8S31 26 31 31z"/><path class="w" d="M17.5 23c0-2.5 1-3.5 2-3.5s2 1 2 3.5"/><path class="w" d="M37 28h14l-1 17.2c-.1 1.2-1 2-2.2 2h-7.6c-1.2 0-2.1-.8-2.2-2z"/><path class="t" d="M37.6 35h12.8l-.6 10c-.1 1-.8 1.6-1.8 1.6h-7.6c-1 0-1.7-.6-1.8-1.6z"/><path d="M37 28l-3.5-2.2"/><path class="w" d="M53 41h9c0 4-2 6.5-4.5 6.5S53 45 53 41z"/><path class="t" d="M54 42h7c-.3.8-1.6 1.3-3.5 1.3S54.3 42.8 54 42z"/></svg>',
+    glass: '<svg class="gi" viewBox="0 0 64 64"><path class="s" d="M29 9c-2-3 2-4 0-7M35 9c-2-3 2-4 0-7"/><path class="t" d="M20.8 22h22.4l-2.1 31H22.9z"/><path class="b" d="M20.8 22h22.4"/><path class="g" d="M25 23.5c2.5-2.2 6-2 7.5-.4-2.4 2-5.6 2.2-7.5.4zM33 24c2.4-1.6 5.2-1 6.2.6-2.2 1.4-4.8 1.2-6.2-.6zM29.5 31.5c.6 3 3 4.8 5 4.6-.4-2.8-2.8-4.8-5-4.6zM26 41c.2 3 2.2 5.2 4.2 5.2.2-2.8-1.8-5-4.2-5.2zM33.5 43c1.6 2.6 4.4 3.6 6.2 2.8-1.2-2.6-4-3.6-6.2-2.8zM27 50c2.6-1.6 5.6-1.2 6.8.4-2.6 1.6-5.4 1.4-6.8-.4zM34 50.5c2.4-1.4 5-1 6 .4-2.4 1.4-4.8 1.2-6-.4z"/><path d="M19 12h26l-3 43H22z"/><path d="M22.6 51.5h18.8"/><path d="M14 57.5h36"/></svg>',
+    mint: '<svg class="gi" viewBox="0 0 64 64"><path d="M13 39c-6-1-8-7-5-11 2-2.5 5-2 7 0"/><path class="w" d="M35 41c6-2 9-8 13-14l2.6 1.4c-3.6 7-7.6 13-14.6 16.4z"/><path class="w" d="M10 42c0-7 5.5-11.5 13.5-11.5S37 35 37 42c0 5-4.5 8-13.5 8S10 47 10 42z"/><path class="b" d="M11 43.5c6 2.2 19 2.2 25 0M13 38c5-1.6 16-1.6 21 0"/><path d="M17 49.5l-1 3.5h15l-1-3.5"/><path class="w" d="M16 31L23.5 18 31 31z"/><path class="b" d="M18.5 26.5h10"/><circle class="w" cx="23.5" cy="16" r="2"/><path class="st" d="M50 28.5c.8 6 1.4 12 1.6 17.5"/><path class="w" d="M46 46h11.5l-1 9.5h-9.5z"/><path class="t" d="M46.3 49h10.9l-.7 6.5h-9.5z"/><path class="b" d="M46.6 51.5h10.3"/><path class="g" d="M56 27c1-3 4-4.5 6-3.5-.8 3-3.6 4.4-6 3.5zM55.5 33c.4-2.8 2.8-4.6 5-4.2-.4 2.8-2.8 4.5-5 4.2z"/><path d="M55 37c1-4 1.6-8 1-14"/></svg>',
   };
 
   // Text helpers
@@ -71,16 +71,16 @@ window.TEA_TUTORIALS = (function () {
     },
     matcha: {
       name: "Matcha (usucha)", aka: "抹茶 · 薄茶 · thin tea, whisked in a bowl", origin: "Japan",
-      blurb: "Sift, scoop, add water and whisk to a fine froth. The whole leaf is drunk, so nothing is left to brew again.",
+      blurb: "Scoop, sift, add water and whisk to a fine froth. The whole leaf is drunk, so nothing is left to brew again.",
       for: "Matcha and other powdered green teas.",
       example: "matcha", scene: "matcha",
       steps: [
         { id: "warm", title: "Warm the bowl", src: ["horii"],
           text: () => "Pour hot water into the chawan to warm it, then pour it out and wipe the bowl dry." },
-        { id: "sift", title: "Sift the matcha", src: ["horii"],
-          text: () => "Sift it over the bowl: matcha that isn't sifted forms clumps." },
         { id: "scoop", title: "Two scoops", chip: (c) => c.qty, src: ["uji"],
-          text: (c) => `${per(c)}: two scoops with the bamboo chashaku come to about 1.7 g.` },
+          text: (c) => `${per(c)}: two scoops with the bamboo chashaku come to about 1.7 g. Put them in a fine sieve held over the bowl.` },
+        { id: "sift", title: "Sift it into the bowl", src: ["horii"],
+          text: () => "Shake and tap the sieve until all the powder has gone through: matcha that isn't sifted forms clumps." },
         { id: "water", title: "Add the water", chip: (c) => c.temp, src: ["uji", "horii"],
           text: (c) => `${c.ml} ml at ${c.temp}, about a third of the bowl.` },
         { id: "whisk", title: "Whisk from the wrist", src: ["uji", "horii"],

@@ -15,7 +15,7 @@
     silver: 0xcfc8b8, celadon: 0xb9c9b0, glass: 0xe9efe9, lacquer: 0x2b1712,
   };
   // Liquor colours by kind of tea, and water
-  const LIQ = { water: 0xdbe7e8, green: 0xc4ba58, yellow: 0xd3b24c, white: 0xe0c487, oolong: 0xc98b30, black: 0x93401a, dark: 0x55260f, herbal: 0xb4472b, matcha: 0x84a13a, mint: 0xb89b3c };
+  const LIQ = { water: 0xdbe7e8, green: 0xc4ba58, yellow: 0xd3b24c, white: 0xe0c487, oolong: 0xc98b30, black: 0x93401a, dark: 0x55260f, herbal: 0xb4472b, matcha: 0x84a13a, mint: 0x9a6a1f };
   const LEAF = { green: [0x4f6a2c, 0x7d9a3c], yellow: [0x7a7a30, 0xa9a24a], white: [0x9c977c, 0xb7b08a], oolong: [0x2f4a2a, 0x58763a], black: [0x2b1a12, 0x6a3a1c], dark: [0x2a1a10, 0x4a2a16], herbal: [0x8a3a22, 0xa04a2a], matcha: [0x4f6a2c, 0x7d9a3c], mint: [0x2f4a2a, 0x58763a] };
 
   const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
@@ -121,7 +121,7 @@
     const still = reduced();
 
     let renderer;
-    try { renderer = new T.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "low-power" }); }
+    try { renderer = new T.WebGLRenderer({ antialias: true, alpha: true, stencil: true, powerPreference: "low-power" }); }
     catch { return null; }
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setClearColor(0x000000, 0);
@@ -220,7 +220,19 @@
       const g = new T.Group();
       const { pts, inner } = shellPts(outer, wall);
       const body = mesh(lathe(pts, o.seg || 44), mat, o.line ?? 0.014);
-      if (o.glass) { body.material = toon(C.glass, { opacity: 0.28, side: T.DoubleSide }); body.renderOrder = 2; }
+      if (o.glass) { // clear glass: lit from within a little, so the far wall's inside doesn't turn smoky grey
+        body.material = toon(C.glass, { opacity: 0.28, side: T.DoubleSide }).clone();
+        body.material.emissive.setHex(0xb8c2bd); body.material.emissiveIntensity = 0.55; body.material.opacity = 0.22; body.renderOrder = 2;
+        // the ink outline is the far side of an enlarged shell, which would show through clear glass as a dark lining:
+        // the glass marks its own shape in the stencil and the outline is drawn only outside it, as a contour
+        Object.assign(body.material, { stencilWrite: true, stencilRef: 1, stencilFunc: T.AlwaysStencilFunc, stencilZPass: T.ReplaceStencilOp });
+        const line = body.children.find((c) => c.material && c.material.type === "ShaderMaterial");
+        if (line) {
+          line.material = line.material.clone();
+          Object.assign(line.material, { transparent: true, stencilWrite: true, stencilRef: 1, stencilFunc: T.NotEqualStencilFunc, stencilZPass: T.KeepStencilOp });
+          line.renderOrder = 2.5;
+        }
+      }
       g.add(body);
       g.userData.inner = inner; // [[r, y]] from the bottom up
       const yb = inner[0][1], yt = inner[inner.length - 1][1];
@@ -239,7 +251,7 @@
       const sw = new T.Group(); sw.add(surf); g.add(sw);
       g.userData.surf = surf; g.userData.sw = sw;
       if (o.glass) {
-        const lb = new T.Mesh(new T.BufferGeometry(), new T.MeshToonMaterial({ color: o.liquor ?? LIQ.water, gradientMap: grad, transparent: true, opacity: 0.72, depthWrite: false })); lb.renderOrder = 1; lb.visible = false;
+        const lb = new T.Mesh(new T.BufferGeometry(), new T.MeshToonMaterial({ color: o.liquor ?? LIQ.water, gradientMap: grad, transparent: true, opacity: 0.9 })); lb.renderOrder = 3; // drawn after the glass, so the pale glass does not wash the tea out lb.visible = false;
         g.add(lb); g.userData.lbody = lb; g.userData.lastL = -1;
       }
       g.userData.rimY = outer[outer.length - 1][1];
@@ -260,6 +272,8 @@
       if (!surf.visible) { if (g.userData.lbody) g.userData.lbody.visible = false; return; }
       liqA.setHex(g.userData.c0 ?? LIQ.water); liqB.setHex(g.userData.c1 ?? LIQ.water);
       surf.material.color.copy(liqA).lerp(liqB, clamp(mix));
+      const body = liqA.copy(surf.material.color); // the liquid below; a foamy top only tints the surface
+      if (g.userData.foam != null) surf.material.color.lerp(liqB.setHex(g.userData.foam), clamp(cur[k + "F"] || 0) * 0.85);
       // keep the surface level while the vessel tilts
       g.userData.sw.position.set(0, y, 0);
       g.getWorldQuaternion(tmpQ);
@@ -286,7 +300,7 @@
       } else if (!u.flat) { pos.array.set(base); pos.needsUpdate = true; surf.geometry.computeVertexNormals(); u.flat = true; }
       const lb = g.userData.lbody;
       if (lb) {
-        lb.visible = true; lb.material.color.copy(surf.material.color);
+        lb.visible = true; lb.material.color.copy(body);
         if (Math.abs(l - g.userData.lastL) > 0.004) {
           g.userData.lastL = l;
           const pts = g.userData.inner.filter(([, yy]) => yy < y).map(([rr, yy]) => V2(rr - 0.004, yy));
@@ -348,10 +362,12 @@
     }
 
     // ----- Pouring streams -----
+    let streams_n = 0;
+    const STREAM_G = 6, STREAM_V = 0.12; // and how fast the liquid leaves the spout // fall acceleration, in scene units (a kettle is 0.6 tall)
     const streams = [0, 1].map(() => {
       const m = new T.Mesh(new T.BufferGeometry(), toon(LIQ.water, { opacity: 0.9 }));
       m.material = m.material.clone(); m.visible = false; m.renderOrder = 3; scene.add(m);
-      return { m, from: null, to: null, color: LIQ.water, end: null };
+      return { m, from: null, to: null, color: LIQ.water, end: null, parcels: [], last: -1, key: "stream" + streams_n++ };
     });
     function pour(i, from, to, k, color) {
       const s = streams[i]; set("stream" + i, k); s.from = from; s.to = to; s.color = color ?? LIQ.water;
@@ -371,28 +387,63 @@
       vessels.forEach((g) => { g.userData.agitT = 0; });
       streams.forEach((s, i) => {
         const k = cur["stream" + i] || 0;
-        s.m.visible = k > 0.04 && !!s.from;
+        // the clock jumped (a step replayed, or the tab was hidden): what was in the air is gone
+        if (time < s.last || time - s.last > 0.25 || s.from !== s.src) { s.parcels.length = 0; s.tipPrev = null; s.flow = 0; }
+        s.last = time; s.src = s.from; s.land = null;
+        s.m.visible = !!s.from && (k > 0.04 || s.parcels.length > 0);
         splash[i].forEach((d) => { d.visible = false; });
         if (!s.m.visible) return;
         const tip = s.from.userData.tip; tip.getWorldPosition(tmpV);
         targetPoint(s.to, tmpV2);
-        const dir = new T.Vector3(1, 0, 0).transformDirection(tip.matrixWorld);
-        const c1 = tmpV.clone().addScaledVector(dir, 0.09).add(new T.Vector3(0, -0.02, 0));
-        const mid = c1.clone().lerp(tmpV2, 0.5); mid.x += Math.sin(time * 9) * 0.004;
-        const curve = new T.CatmullRomCurve3([tmpV.clone(), c1, mid, tmpV2.clone()]);
+        // the stream is made of parcels of liquid: each leaves the spout and falls on its own, so when the pot
+        // moves, what has already left keeps falling where it was instead of swinging with the spout
+        const P = s.parcels;
+        // liquid only leaves once the spout has stopped sliding across: a pour starts over the cup, not on the way to it
+        const sp = s.tipPrev ? Math.hypot(tmpV.x - s.tipPrev.x, tmpV.z - s.tipPrev.z) / Math.max(1e-3, time - s.tipT) : 0;
+        s.tipPrev = (s.tipPrev || new T.Vector3()).copy(tmpV); s.tipT = time;
+        s.flow = clamp((s.flow || 0) + (sp < 0.2 ? 0.25 : -0.6));
+        if (k > 0.04 && s.flow > 0) {
+          const dir = new T.Vector3(1, 0, 0).transformDirection(tip.matrixWorld);
+          P.unshift({ t: time, p: tmpV.clone(), v: dir.multiplyScalar(STREAM_V), w: Math.min(1, k) * s.flow, to: s.to, ty: tmpV2.y });
+        }
+        const pts = [], ws = [];
+        let landed = null;
+        for (let n = 0; n < P.length; n++) {
+          // a pause in the pour splits the stream: what was poured before it has landed by now, so let it go
+          if (n > 0 && P[n - 1].t - P[n].t > 0.12) { P.length = n; break; }
+          const a = time - P[n].t, q = P[n].p.clone().addScaledVector(P[n].v, a); q.y -= 0.5 * STREAM_G * a * a;
+          const ty = P[n].ty;
+          if (q.y <= ty) { // reached the liquid (or the bottom): end the stream there, forget the rest
+            const prev = pts[pts.length - 1];
+            if (prev) { const f = (prev.y - ty) / Math.max(1e-6, prev.y - q.y); q.lerpVectors(prev, q, f); } else q.y = ty;
+            pts.push(q); ws.push(P[n].w); landed = q; s.landTo = P[n].to; P.length = n; break; // it has landed: drawn this frame, then gone
+          }
+          pts.push(q); ws.push(P[n].w);
+        }
+        if (P.length && time - P[P.length - 1].t > 2) P.pop();
+        s.land = landed && landed.clone();
+        if (pts.length < 2) { s.m.visible = false; return; }
+        if (landed) tmpV2.copy(landed); else tmpV2.copy(pts[pts.length - 1]);
+        // thin the polyline to an even spacing, so the tube stays smooth
+        const path = [pts[0]];
+        for (let n = 1; n < pts.length; n++) if (pts[n].distanceTo(path[path.length - 1]) > 0.03 || n === pts.length - 1) path.push(pts[n]);
+        if (path.length === 2) path.splice(1, 0, path[0].clone().lerp(path[1], 0.5));
+        const curve = new T.CatmullRomCurve3(path);
         s.m.geometry.dispose();
-        const seg = 28, rs = 8, geo = new T.TubeGeometry(curve, seg, 0.022 * Math.min(1, k) * (s.from.userData.streamW || 1), rs, false);
-        // a falling stream thins as it speeds up, with bulges running down it
+        const seg = 28, rs = 8, geo = new T.TubeGeometry(curve, seg, 0.022 * (s.from.userData.streamW || 1), rs, false);
+        // a falling stream thins as it speeds up, with bulges running down it; it starts and stops with the pour
         const pa = geo.attributes.position, c = new T.Vector3(), q = new T.Vector3();
         for (let a = 0; a <= seg; a++) {
           const u = a / seg; curve.getPointAt(u, c);
-          const f = (1.15 - 0.55 * Math.sqrt(u)) * (1 + 0.16 * Math.sin(u * 30 - time * 26)) * (a === seg ? 0.85 : 1);
+          const w = ws[Math.min(ws.length - 1, Math.round(u * (ws.length - 1)))];
+          const f = w * (1.15 - 0.55 * Math.sqrt(u)) * (1 + 0.16 * Math.sin(u * 30 - time * 26)) * (a === seg ? 0.85 : 1);
           for (let b = 0; b <= rs; b++) { const idx = a * (rs + 1) + b; q.fromBufferAttribute(pa, idx).sub(c).multiplyScalar(f).add(c); pa.setXYZ(idx, q.x, q.y, q.z); }
         }
         geo.computeVertexNormals(); s.m.geometry = geo;
+        if (!landed) { s.m.material.color.setHex(s.color); return; } // still falling: no splash yet
         s.m.material.color.setHex(s.color);
         // where it lands: the surface ripples, and a few drops jump
-        const to = s.to;
+        const to = s.landTo;
         if (to && to.isObject3D && to.userData.surf && k > 0.2) {
           const sf = to.userData.surf; sf.updateWorldMatrix(true, false);
           const lp = sf.worldToLocal(tmpV2.clone());
@@ -731,7 +782,7 @@
       for (let j = 0; j < i; j++) res.fill[j] = 1;
       if (i > 0 && f < 0.25) { mix(up(dsts[i - 1]), up(dsts[i]), seg(f, 0, 0.25), 0.06); return res; }
       mix(up(dsts[i]), tipped(dsts[i]), seg(f, 0.25, 0.42) - seg(f, 0.8, 0.97));
-      res.i = i; res.s = seg(f, 0.4, 0.45) - seg(f, 0.78, 0.83); res.fill[i] = seg(f, 0.44, 0.8);
+      res.i = i; res.s = seg(f, 0.4, 0.45) - seg(f, 0.72, 0.76); res.fill[i] = seg(f, 0.44, 0.77); // the pour stops before the pot straightens
       return res;
     }
     // Keyframes [[t, ...values]] eased one into the next
@@ -813,6 +864,8 @@
         camera.position.y += tilt * 0.6;
       }
       camera.lookAt(camC.t); camera.updateProjectionMatrix();
+      // the scene's own motion (the landing table's turn) comes first, so steam, streams and lids follow it in the same frame
+      if (SC.frame) SC.frame(S, time, dt, { spin, drag: !!drag });
       scene.updateMatrixWorld();
       vessels.forEach((g) => updVessel(g, time));
       updLids();
@@ -821,7 +874,6 @@
       if (S.hg) { // hourglass sand
         const s = cur.sand; S.hg.userData.top.scale.set(1 - s * 0.85, Math.max(0.02, 1 - s), 1 - s * 0.85); S.hg.userData.bot.scale.set(0.3 + s * 0.7, Math.max(0.02, s), 0.3 + s * 0.7);
       }
-      if (SC.frame) SC.frame(S, time, dt, { spin, drag: !!drag });
     }
     let stepChanged = 40;
     function kick() { if (!raf && running) { last = performance.now(); raf = requestAnimationFrame(frame); } }
@@ -873,6 +925,16 @@
         const n = Math.ceil(((id && SC.dur && SC.dur[id]) || 3) / dt) + 20;
         for (let f = 0; f < n; f++) {
           clock += dt; advance(clock, dt); scene.updateMatrixWorld(true);
+          // every pour must land inside the vessel it is meant for
+          streams.forEach((st) => {
+            const to = st.landTo;
+            if (!st.land || !to || !to.isObject3D || !to.userData.rAt || (cur[st.key] || 0) < 0.3) return;
+            const lp = to.worldToLocal(st.land.clone()), r = Math.hypot(lp.x, lp.z), rim = to.userData.rAt(lp.y);
+            if (r > rim * 0.92) {
+              const key = id + ": spill " + (names.get(st.from) || st.from.userData.key || "?") + " → " + (names.get(to) || to.userData.key), t = +(clock - t0).toFixed(2);
+              const h = hits[key] || (hits[key] = { from: t, to: t, pts: 0 }); h.to = t; h.pts = Math.max(h.pts, +(r - rim).toFixed(3));
+            }
+          });
           if (f % 4) continue;
           const bx = parts.map((p) => p.ms.filter(shown).map((m) => [m, new T.Box3().setFromObject(m, true)]));
           for (let i = 0; i < parts.length; i++) for (let j = i + 1; j < parts.length; j++) {
@@ -895,7 +957,7 @@
     }
 
     const ctl = {
-      ids, _sim: sim, _S: S,
+      ids, _sim: sim, _S: S, _streams: streams,
       // test aid: play the steps before `id` through, then `id` up to `at` seconds, and hold that frame
       _pose(id, at) {
         running = false; if (raf) cancelAnimationFrame(raf); raf = 0;
@@ -1155,6 +1217,7 @@
   function coolFull(S, ctx) { if (!ctx.hot) [0, 1, 2].forEach((i) => { S.set("c" + i, 0.8); S.set("cs" + i, 0.6); }); S.set("kst", 0.5); }
 
   // ---------------- Matcha ----------------
+  const SIEVE_Y = 0.52; // the matcha sieve held just above the bowl rim
   SCENES.matcha = {
     build(S, ctx) {
       const { B, actor, T } = S;
@@ -1178,7 +1241,7 @@
       S.steam(S.bowl, "bst", { off: [0, 0.42, 0], h: 0.6 });
     },
     base(S) { S.cam([0, 2.6, 4.4], [0, 0.3, 0.1], 30); S.gx = null; S.set("nat", 0.72); S.set("shLoad", 0); S.set("svp", 0); },
-    dur: { warm: 10, sift: 5, scoop: 9, water: 5, whisk: 7, finish: 5.5 },
+    dur: { warm: 10, scoop: 9, sift: 5, water: 5, whisk: 7, finish: 5.5 },
     frame(S, time) {
       const ld = S.cur.shLoad || 0, l = S.shaku.userData.load; l.visible = ld > 0.03; l.scale.set(1.2 * ld, 0.55 * ld, 0.75 * ld);
       const sv = S.cur.svp || 0; S.sifterPw.visible = sv > 0.03; S.sifterPw.scale.setScalar(Math.max(0.001, 0.4 + 0.6 * sv));
@@ -1190,7 +1253,7 @@
         const a = g.pts.geometry.attributes.position;
         for (let i = 0; i < g.n; i++) {
           const [u, w, z] = g.seeds[i], f = (time * 0.9 + u) % 1;
-          a.setXYZ(i, S.gx[0] + (w - 0.5) * S.gx[3], S.gx[1] - f * (S.gx[1] - 0.12), S.gx[2] + (z - 0.5) * S.gx[3]);
+          a.setXYZ(i, S.gx[0] + (w - 0.5) * S.gx[3], S.gx[1] - f * (S.gx[1] - (S.gx[4] ?? 0.12)), S.gx[2] + (z - 0.5) * S.gx[3]);
         }
         a.needsUpdate = true;
       }
@@ -1226,17 +1289,18 @@
       },
       sift(S, t) {
         S.cam([0.3, 3.0, 2.7], [0.0, 0.3, 0.15], 30);
-        const s = S.seg(t, 0.2, 1.0) - S.seg(t, 4.2, 5);
-        S.go(S.sifter, [S.lerp(1.2, 0, s), S.lerp(0.04, 0.78, s) + Math.sin(Math.PI * s) * 0.2, S.lerp(0.85, 0.15, s)], [Math.sin(t * 14) * 0.03 * s, 0, 0], s > 0.02 ? 1 : 0.0001);
-        S.gx = [0, 0.74, 0.15, 0.24]; S.set("grain", S.seg(t, 1.0, 1.3) - S.seg(t, 3.8, 4.1)); S.set("mound", 0.55 * S.seg(t, 1.3, 4));
-        S.set("svp", 1 - S.seg(t, 1.1, 4.0));
+        // the sieve already holds the two scoops: tap and shake it until all the powder has gone through, then put it away
+        const s = 1 - S.seg(t, 4.2, 5);
+        S.go(S.sifter, [S.lerp(1.2, 0, s), S.lerp(0.04, SIEVE_Y, s) + Math.sin(Math.PI * s) * 0.2, S.lerp(0.85, 0.15, s)], [Math.sin(t * 14) * 0.03 * S.seg(t, 0.3, 0.6) * (1 - S.seg(t, 3.8, 4.1)), 0, 0], s > 0.02 ? 1 : 0.0001);
+        S.gx = [0, SIEVE_Y - 0.03, 0.15, 0.24]; S.set("grain", S.seg(t, 0.4, 0.7) - S.seg(t, 3.8, 4.1)); S.set("mound", S.seg(t, 0.7, 4));
+        S.set("svp", 1 - S.seg(t, 0.5, 3.9));
       },
       scoop(S, t) {
         S.cam([0.6, 3.0, 2.9], [0.45, 0.25, -0.05], 30);
         // pick up the scoop, open the caddy, then twice: dip, lift a heap of powder, carry it over the bowl, roll it off, tap
         const P = Math.PI, N = S.natsume.position, rest = [1.05, 0.266, -0.35, 0, -0.5, 0];
         const aside = [1.25, 0.7, -0.15, 0, P, 0.1], above = [1.08, 0.62, -0.3, 0, P, -0.1], dip = [1.05, 0.11, -0.35, 0, P, -0.4], out = [1.05, 0.66, -0.32, 0, P, 0.05];
-        const over = [0.06, 0.6, 0.15, 0, P, -0.12], roll = [0.06, 0.58, 0.15, 1.9, P, -0.12], tap = [0.06, 0.55, 0.15, 0, P, -0.18];
+        const over = [0.06, 0.7, 0.15, 0, P, -0.12], roll = [0.06, 0.68, 0.15, 1.9, P, -0.12], tap = [0.06, 0.65, 0.15, 0, P, -0.18];
         const k = S.path(t, [[0, ...rest], [0.2, ...rest], [0.8, ...aside], [1.5, ...aside], [1.8, ...above], [2.15, ...dip], [2.45, ...out], [3.15, ...over], [3.45, ...roll],
           [3.7, ...over], [3.8, ...tap], [3.9, ...over], [4.0, ...tap], [4.1, ...over], [4.8, ...above], [5.15, ...dip], [5.45, ...out], [6.15, ...over], [6.45, ...roll],
           [6.7, ...over], [6.8, ...tap], [6.9, ...over], [7.0, ...tap], [7.1, ...over], [7.6, ...aside], [8.2, ...aside], [8.75, ...rest]]);
@@ -1245,8 +1309,11 @@
         S.set("shLoad", (t > 2.25 && t < 3.5) || (t > 5.25 && t < 6.5) ? 1 : 0);
         S.set("nat", 0.72 - 0.05 * S.seg(t, 2.1, 2.4) - 0.05 * S.seg(t, 5.1, 5.4));
         const drop = (a) => S.seg(t, a, a + 0.15) - S.seg(t, a + 0.35, a + 0.5);
-        S.gx = [0.06, 0.52, 0.15, 0.05]; S.set("grain", Math.max(drop(3.3), drop(6.3)));
-        S.set("mound", 0.55 + 0.22 * S.seg(t, 3.35, 3.8) + 0.23 * S.seg(t, 6.35, 6.8));
+        S.gx = [0.06, 0.62, 0.15, 0.05, SIEVE_Y - 0.02]; S.set("grain", Math.max(drop(3.3), drop(6.3)));
+        // first the sieve goes over the bowl; the scoops are emptied into it
+        const sv = S.seg(t, 0.2, 1.0);
+        S.go(S.sifter, [S.lerp(1.2, 0, sv), S.lerp(0.04, SIEVE_Y, sv) + Math.sin(Math.PI * sv) * 0.2, S.lerp(0.85, 0.15, sv)], [0, 0, 0], sv > 0.02 ? 1 : 0.0001);
+        S.set("svp", 0.5 * S.seg(t, 3.35, 3.8) + 0.5 * S.seg(t, 6.35, 6.8));
       },
       water(S, t) {
         S.cam([-0.4, 2.3, 3.8], [-0.3, 0.3, 0.0], 30);
@@ -1454,10 +1521,14 @@
       S.steam(S.kettle, "kst", { off: [0.82, 0.5, 0], h: 0.5, w: 0.12 });
       S.steam(S.pot, "pst", { off: [1.0, 0.75, 0], h: 0.4, w: 0.1 });
       S.gls.forEach((g, i) => S.steam(g, "gs" + i, { off: [0, 0.42, 0], h: 0.4, w: 0.08 }));
-      // foam: pale rings on top of each glass
-      S.gls.forEach((g) => { g.userData.c1 = 0xe8d9a0; });
+      // poured from high, each glass gets a pale foam on top of the amber tea
+      S.gls.forEach((g) => { g.userData.foam = 0xf1e6bf; });
     },
-    base(S) { S.cam([0, 2.6, 5.0], [0, 0.45, 0.1], 30); S.set("dl", ["rinse", null].includes(S.step) ? 1 : 0); S.set("kst", 0.7); },
+    base(S) {
+      S.cam([0, 2.6, 5.0], [0, 0.45, 0.1], 30); S.set("dl", ["rinse", null].includes(S.step) ? 1 : 0); S.set("kst", 0.7);
+      // once the mint and sugar are in the pot, they stay gone
+      if (["boil", "high", "three"].includes(S.step)) { S.go(S.mintB, null, null, 0.0001); S.go(S.sugar, null, null, 0.0001); }
+    },
     dur: { rinse: 8.8, mint: 6, boil: 6.5, high: 9, three: 6 },
     steps: {
       rinse(S, t) {
@@ -1494,15 +1565,15 @@
         const k = [0, 1, 2].map((i) => S.seg(t, 0.3 + i * 2.8, 1.1 + i * 2.8) - S.seg(t, 2.6 + i * 2.8, 3.1 + i * 2.8));
         const i = k.findIndex((x) => x > 0.01);
         if (i >= 0) S.reach(S.pot, S.gls[i], k[i], -0.95, { lift: 0.25 + 1.05 * k[i], arc: 0.2 });
-        S.pour(0, S.pot, S.gls[Math.max(0, i)], i < 0 ? 0 : S.clamp((k[i] - 0.85) * 6), LIQ.mint);
-        [0, 1, 2].forEach((j) => { S.set("m" + j, 0.75 * S.seg(t, 1.1 + j * 2.8, 2.6 + j * 2.8)); S.set("m" + j + "C", S.seg(t, 1.6 + j * 2.8, 3 + j * 2.8)); S.set("gs" + j, 0.6 * S.seg(t, 2 + j * 2.8, 3 + j * 2.8)); });
+        S.pour(0, S.pot, S.gls[Math.max(0, i)], i < 0 ? 0 : S.clamp((k[i] - 0.94) * 16), LIQ.mint);
+        [0, 1, 2].forEach((j) => { S.set("m" + j, 0.75 * S.seg(t, 1.1 + j * 2.8, 2.6 + j * 2.8)); S.set("m" + j + "F", S.seg(t, 1.6 + j * 2.8, 3 + j * 2.8)); S.set("gs" + j, 0.6 * S.seg(t, 2 + j * 2.8, 3 + j * 2.8)); });
         S.set("mpot", 0.8 - 0.55 * S.seg(t, 1.1, 8.2));
       },
       three(S, t) {
         const a = t * 0.3;
         S.cam([Math.sin(a) * 1.2, 2.1, 4.0], [0, 0.35, 0.4], 30);
         S.set("lv", 1); S.set("mpotC", 1); S.set("mpot", 0.25);
-        [0, 1, 2].forEach((j) => { S.set("m" + j, 0.75); S.set("m" + j + "C", 1); S.set("gs" + j, 0.6); });
+        [0, 1, 2].forEach((j) => { S.set("m" + j, 0.75); S.set("m" + j + "F", 1); S.set("gs" + j, 0.6); });
       },
     },
   };

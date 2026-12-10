@@ -142,7 +142,7 @@
 
   // ---------- The whole tag ----------
   const LAYOUT = {
-    card: { u: 2.6, inset: 30, pad: 92, brand: 50, meta: 36, name: [136, 70, 3], aka: 34, caf: 36, statH: 400, val: 120, lbl: 30, sub: 30, head: 30, region: 36, url: 30, gap: 46 },
+    card: { u: 2.6, inset: 30, pad: 92, brand: 50, meta: 36, name: [136, 70, 3], aka: 34, caf: 36, statH: 400, val: 120, lbl: 30, sub: 30, head: 30, region: 36, url: 30, gap: 46, dot: true },
     og: { u: 1.6, inset: 18, pad: 58, brand: 30, meta: 23, name: [80, 46, 2], aka: 0, caf: 23, statH: 196, val: 66, lbl: 17, sub: 18, head: 17, region: 22, url: 19, gap: 20 },
   };
 
@@ -191,11 +191,12 @@
     items.push({ h: L.meta * 1.1, draw: (y) => {
       font(ctx, L.meta, F.caps); ctx.fillStyle = C.oxblood;
       const sp = L.meta * 0.12, a = `No. ${d.no}   ·   `, b = [d.typeLabel, d.country].filter(Boolean).join("  ·  ");
-      const dot = L.meta * 0.42, wa = spacedWidth(ctx, a, sp), wb = spacedWidth(ctx, b, sp);
-      let x = cx - (wa + dot + L.meta * 0.35 + wb) / 2, yb = y + L.meta * 0.85;
+      // the link preview leaves out the type's coloured dot: shrunk to a small palette PNG it lost its colour
+      const dot = L.dot ? L.meta * 0.42 : 0, dg = L.dot ? L.meta * 0.35 : 0, wa = spacedWidth(ctx, a, sp), wb = spacedWidth(ctx, b, sp);
+      let x = cx - (wa + dot + dg + wb) / 2, yb = y + L.meta * 0.85;
       x = spaced(ctx, a, x, yb, sp);
-      ctx.fillStyle = d.typeColor; ctx.beginPath(); ctx.arc(x + dot / 2, yb - L.meta * 0.3, dot / 2, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = C.oxblood; spaced(ctx, b, x + dot + L.meta * 0.35, yb, sp);
+      if (dot) { ctx.fillStyle = d.typeColor; ctx.beginPath(); ctx.arc(x + dot / 2, yb - L.meta * 0.3, dot / 2, 0, Math.PI * 2); ctx.fill(); }
+      ctx.fillStyle = C.oxblood; spaced(ctx, b, x + dot + dg, yb, sp);
     } });
     items.push({ h: name.lines.length * nameLH, draw: (y) => {
       font(ctx, name.size, F.display); ctx.fillStyle = C.ink; ctx.textAlign = "center";

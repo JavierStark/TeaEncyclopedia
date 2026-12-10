@@ -14,6 +14,7 @@ A mobile-first web page with the three numbers you need to brew a tea (**leaf qu
 - **Caffeine level** for every tea, on a four-bolt scale: Low (hojicha, genmaicha, bancha, decaf), Moderate (sencha, most green, white, yellow and oolong teas), High (black, pu-erh), Very high (gyokuro, matcha), or caffeine-free (rooibos, honeybush). Anchored on Japan's official figures per 100 ml (Food Safety Commission / MEXT food tables: gyokuro 160 mg, black 30 mg, sencha and oolong 20 mg, matcha 48 mg a bowl) and JETRO's caffeine levels, with lab studies for Chinese teas. Levels taken from the tea's kind are marked `*`; the page also explains that brewing changes caffeine as much as the kind of tea does
 - Origin map for every tea (Leaflet with OpenStreetMap tiles) and a world map of all teas
 - **Leaf grade** (OP, FOP, BOP ...): tea names leave grades out, since the same tea is sold in different grades. Where leaf size changes brewing (single-origin black teas), a whole/broken leaf switch adjusts the steep time, and each grade opens tappable letter tiles; a glossary page explains them all
+- **Share a tea**: the share button draws the tea's tag (name, origin, caffeine, leaf, water and time, in the page's label style). On phones it opens the share sheet with the tag as a photo and the link in the caption, so WhatsApp, Instagram and others get the picture. On computers it copies a short link (`/t/<tea>`) and offers the image to copy or download, or a WhatsApp message. The link shows the same tag as its preview in chats and social media, then opens the tea
 - **Quick access**: star teas to keep them at the top; the list is saved on your device (localStorage)
 - Every value cites its sources, each labelled by kind: Official, Producer, Industry body, Study or Reference
 - About 630 teas: a curated core with tea-specific sources, plus the wider range of pure teas and flavoured blends sold by tea shops (search also matches their product names)
@@ -40,11 +41,14 @@ index.html      page shell
 css/style.css   styles
 js/teas.js      curated dataset: teas, sources and per-type guidelines
 js/catalog.js   generated wider list (do not edit by hand)
-js/app.js       search, units, maps, timer, favourites
+js/app.js       search, units, maps, timer, favourites, sharing
+js/share.js     draws a tea's share tag (photo and link-preview sizes)
+t/, share/      generated link pages and preview images for shared teas (do not edit by hand)
 sw.js           offline cache (service worker)
 manifest.webmanifest, icons/   install as an app
 tools/build_catalog.py         builds js/catalog.js from shop product lists
+tools/build_share.py           builds t/ and share/ (needs Pillow, Playwright and Chrome)
 tools/stamp.py                 stamps CSS/JS links in index.html with a content hash
 ```
 
-It is a static site with no build step: serve the folder (the offline cache needs http, not `file://`). `js/catalog.js` is regenerated with `python tools/build_catalog.py <raw-data-dir>` when the shop lists are refreshed. Run `python tools/stamp.py` before committing changes to `css/` or `js/`, so browsers and the CDN fetch the new files instead of cached ones.
+It is a static site with no build step: serve the folder (the offline cache needs http, not `file://`). `js/catalog.js` is regenerated with `python tools/build_catalog.py <raw-data-dir>` when the shop lists are refreshed. Run `python tools/build_share.py` after changing teas or the tag's design, so link previews match. Visitors never download the preview images (about 20 KB each), only link-preview crawlers do. Run `python tools/stamp.py` before committing changes to `css/` or `js/`, so browsers and the CDN fetch the new files instead of cached ones.

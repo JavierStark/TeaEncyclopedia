@@ -1,9 +1,9 @@
 /* Service worker: makes the site installable and usable offline.
    App files: network first (updates show at once), cache as the offline fallback.
    Leaflet, Three.js and web fonts: cache first. Map tiles are not cached (OSM tile policy). */
-const CACHE = 'teaenc-v5';
+const CACHE = 'teaenc-v6';
 const SHELL = [
-  './', 'index.html', 'css/style.css', 'js/teas.js', 'js/catalog.js', 'js/tutorials.js', 'js/stage3d.js', 'js/app.js',
+  './', 'index.html', 'css/style.css', 'js/teas.js', 'js/catalog.js', 'js/tutorials.js', 'js/stage3d.js', 'js/share.js', 'js/app.js',
   'manifest.webmanifest', 'icons/icon-192.png', 'icons/favicon-32.png',
   'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css',
   'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js',
@@ -29,6 +29,9 @@ self.addEventListener('fetch', e => {
   const own = url.origin === location.origin;
   const lib = url.hostname === 'unpkg.com' || url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com';
   if (!own && !lib) return; // tiles and anything else: straight to the network
+  // Shared-tea link pages (t/...) and their preview images (share/...) are for link previews: never cached,
+  // and a visit to t/... must not be stored as the app's index.html
+  if (own && /\/(t|share)\/[^/]+$/.test(url.pathname)) return;
 
   e.respondWith(caches.open(CACHE).then(async cache => {
     const key = req.mode === 'navigate' ? 'index.html' : req;

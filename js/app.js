@@ -184,6 +184,7 @@
     time: '<svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg>',
     pin: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 21s-7-6.2-7-11a7 7 0 0114 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>',
     back: '<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>',
+    share: '<svg viewBox="0 0 24 24"><path d="M12 15V3.5M7.5 8 12 3.5 16.5 8"/><path d="M8.5 11H5.5v9.5h13V11h-3"/></svg>',
     guide: '<svg viewBox="0 0 24 24"><path d="M4 12c0-3 3.5-5 8-5s8 2 8 5v1c0 3.5-3.5 6-8 6s-8-2.5-8-6z"/><path d="M9 7c0-1.5 1.4-2.5 3-2.5s3 1 3 2.5M20 11c2-1 3 1 1.5 2.5"/><path d="M10 12.5l4 2-4 2z" fill="currentColor"/></svg>',
   };
 
@@ -616,7 +617,10 @@
           ${tea.caf ? `<button type="button" class="caf-row" id="cafBtn" aria-label="Caffeine: ${esc(cafLabel(tea.caf))}${tea.caf.gen ? " (general guideline)" : ""}. Show details">
             <span class="caf-k">Caffeine</span>${cafMeter(tea.caf.lvl)}<span class="caf-l">${esc(cafLabel(tea.caf))}${tea.caf.gen ? '<span class="gen-mark">*</span>' : ""}</span></button>` : ""}
         </div>
-        <button class="star" id="favBtn" aria-pressed="${fav}" aria-label="${fav ? "Remove from" : "Save to"} quick access">${ICON.star}</button>
+        <div class="d-acts">
+          <button class="star" id="favBtn" aria-pressed="${fav}" aria-label="${fav ? "Remove from" : "Save to"} quick access">${ICON.star}</button>
+          <button class="star share" id="shareBtn" aria-label="Share this tea">${ICON.share}</button>
+        </div>
       </div>
       ${tea.alt || tea.season ? `<div class="d-meta">
         ${tea.alt ? `<span>Altitude ${esc(tea.alt)}</span>` : ""}
@@ -823,6 +827,9 @@
       e.currentTarget.setAttribute("aria-pressed", isFav(tea.id));
       e.currentTarget.setAttribute("aria-label", (isFav(tea.id) ? "Remove from" : "Save to") + " quick access");
     });
+    app.querySelector("#shareBtn").addEventListener("click", () => shareTea(tea));
+    // On phones the tag is drawn ahead, so the share sheet opens straight from the tap
+    if (MOBILE && navigator.share) (window.requestIdleCallback || setTimeout)(() => shareFile(tea).catch(() => {}));
 
 
     const m = (tea.origin || []).length ? baseMap(app.querySelector("#map"), { zoomControl: true }) : null;
@@ -838,6 +845,141 @@
       else if (pts.length) m.setView(pts[0], tea.listed ? 5 : 7);
     }
   }
+
+  // ---------- Sharing ----------
+  // A tea is shared as its tag (an image of the brewing card, drawn by js/share.js) and a link to t/<id>,
+  // a small page made by tools/build_share.py that carries the tea's preview image for WhatsApp and social
+  // media and forwards people to the tea. The tag always shows grams, °C and the source's cup, whatever the
+  // viewer's settings, so it matches the link preview.
+  const SITE = "javiertorralbo.dev/TeaEncyclopedia";
+  const MOBILE = (navigator.userAgentData && navigator.userAgentData.mobile) || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const LOCALHOST = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname); // a plain local server has no extensionless URLs
+  const shareUrl = (tea) => new URL(`t/${tea.id}${LOCALHOST ? ".html" : ""}`, location.href.split("#")[0]).href;
+  function withDefaultUnits(fn) {
+    const saved = Object.assign({}, prefs);
+    Object.assign(prefs, { qty: "g", temp: "C", cup: "source" });
+    try { return fn(); } finally { Object.assign(prefs, saved); }
+  }
+  function shareData(tea) {
+    return withDefaultUnits(() => {
+      const q = qtyParts(tea), t = tempParts(tea), s = timeParts(tea), [a, b] = tea.brew.t;
+      return {
+        no: tea.no, name: tea.name, aka: (tea.aka || []).join(" · "), site: SITE, head: "Brewing",
+        typeLabel: TYPES[tea.type] + (tea.blend ? " blend" : ""), typeColor: TYPE_COLOR()[tea.type], country: tea.country || "", region: tea.region || "",
+        caf: tea.caf ? { lvl: tea.caf.lvl, label: cafLabel(tea.caf) } : null,
+        q: { lbl: "Leaf", val: q.val, unit: q.unit, sub: q.sub },
+        t: { lbl: "Water", val: t.val, unit: t.unit, sub: a === b ? `${toF(a)} °F` : `${toF(a)}–${toF(b)} °F` },
+        s: { lbl: "Steep", val: s.val, unit: s.unit, sub: s.sub },
+      };
+    });
+  }
+  // The words that go with the tag: a caption when sent as a photo, the description in link previews
+  function shareText(tea) {
+    const l = withDefaultUnits(() => shortLine(tea));
+    return { line: `${l.q} · ${l.t} · ${l.s}`, kind: `${TYPES[tea.type]}${tea.blend ? " blend" : " tea"}${tea.country ? " from " + tea.country : ""}` };
+  }
+  let shareCache = null;
+  function shareFile(tea) {
+    if (!window.TeaShare) return Promise.reject(new Error("no renderer"));
+    if (!shareCache || shareCache.id !== tea.id) {
+      const file = window.TeaShare.render(shareData(tea), "card").then((cv) => window.TeaShare.toBlob(cv))
+        .then((blob) => new File([blob], `${tea.id}-tea-encyclopedia.png`, { type: "image/png" }));
+      shareCache = { id: tea.id, file };
+      file.catch(() => { if (shareCache && shareCache.file === file) shareCache = null; });
+    }
+    return shareCache.file;
+  }
+  async function shareTea(tea) {
+    const url = shareUrl(tea), st = shareText(tea);
+    const text = `${tea.name}: ${st.line}. How to brew it on Tea Encyclopedia: ${url}`;
+    if (MOBILE && navigator.share) {
+      try {
+        const file = await shareFile(tea).catch(() => null);
+        if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({ files: [file], title: tea.name, text }); // a photo with its caption and the link
+        } else {
+          await navigator.share({ title: tea.name, text: `${tea.name}: ${st.line}.`, url }); // the link, with its preview
+        }
+        return;
+      } catch (e) {
+        if (e && e.name === "AbortError") return; // closed the share sheet
+      }
+    }
+    openSharePanel(tea, url, text);
+  }
+
+  // Without a share sheet (computers): the link is copied at once, and a panel shows the tag with more ways to share
+  let shareDlg = null, shareObjUrl = null;
+  async function copyText(s) {
+    try { await navigator.clipboard.writeText(s); return true; } catch { /* below */ }
+    const ta = Object.assign(document.createElement("textarea"), { value: s });
+    ta.style.cssText = "position:fixed;opacity:0"; document.body.appendChild(ta); ta.select();
+    let ok = false; try { ok = document.execCommand("copy"); } catch { /* */ }
+    ta.remove(); return ok;
+  }
+  function openSharePanel(tea, url, text) {
+    if (!shareDlg) {
+      shareDlg = document.createElement("dialog");
+      shareDlg.className = "share-dlg"; shareDlg.setAttribute("aria-labelledby", "shareTitle");
+      document.body.appendChild(shareDlg);
+      shareDlg.addEventListener("close", () => { if (shareObjUrl) { URL.revokeObjectURL(shareObjUrl); shareObjUrl = null; } });
+      shareDlg.addEventListener("click", (e) => { if (e.target === shareDlg) shareDlg.close(); }); // tap outside closes
+    }
+    const canCopyImg = !!(window.ClipboardItem && navigator.clipboard && navigator.clipboard.write);
+    shareDlg.innerHTML = `
+      <form method="dialog">
+        <h2 id="shareTitle">Share this tea</h2>
+        <div class="share-img"><span class="share-wait">Drawing the tag…</span></div>
+        <div class="share-link"><input type="text" readonly value="${esc(url)}" aria-label="Link to this tea"><button type="button" class="btn" data-act="link">Copy link</button></div>
+        <p class="share-status" role="status"></p>
+        <div class="share-acts">
+          ${canCopyImg ? '<button type="button" class="btn" data-act="img">Copy image</button>' : ""}
+          <button type="button" class="btn" data-act="save">Download image</button>
+          <a class="btn" href="https://wa.me/?text=${encodeURIComponent(text)}" target="_blank" rel="noopener">WhatsApp</a>
+        </div>
+        <p class="fine">Pasted in a chat or a post, the link shows this tag as its preview.</p>
+        <button class="btn primary" value="close">Done</button>
+      </form>`;
+    const status = shareDlg.querySelector(".share-status");
+    const say = (m) => { status.textContent = m; };
+    const file = shareFile(tea);
+    file.then((f) => {
+      if (!shareDlg.open) return;
+      if (shareObjUrl) URL.revokeObjectURL(shareObjUrl);
+      shareObjUrl = URL.createObjectURL(f);
+      shareDlg.querySelector(".share-img").innerHTML = `<img src="${shareObjUrl}" alt="Tag for ${esc(tea.name)}: ${esc(shareText(tea).line)}">`;
+    }).catch(() => { shareDlg.querySelector(".share-img").innerHTML = '<span class="share-wait">The image could not be drawn.</span>'; });
+    shareDlg.querySelector(".share-acts").parentElement.addEventListener("click", async (e) => {
+      const b = e.target.closest("[data-act]");
+      if (!b) return;
+      if (b.dataset.act === "link") {
+        if (await copyText(url)) say("Link copied.");
+        else { const inp = shareDlg.querySelector(".share-link input"); inp.focus(); inp.select(); say("Press Ctrl+C (⌘C) to copy the selected link."); }
+      }
+      if (b.dataset.act === "img") {
+        try { await navigator.clipboard.write([new ClipboardItem({ "image/png": file })]); say("Image copied."); }
+        catch { say("This browser could not copy the image. Download it instead."); }
+      }
+      if (b.dataset.act === "save") {
+        const f = await file.catch(() => null);
+        if (!f) return;
+        const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(f), download: f.name });
+        document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      }
+    });
+    shareDlg.showModal();
+    copyText(url).then((ok) => {
+      if (ok) { say("Link copied."); return; }
+      const inp = shareDlg.querySelector(".share-link input");
+      inp.focus(); inp.select();
+    });
+  }
+
+  // For tools/build_share.py, which makes each tea's link page and preview image
+  window.TeaApp = {
+    shareList: () => TEAS.map((t) => { const st = shareText(t); return { id: t.id, name: t.name, line: st.line, kind: st.kind, caf: t.caf ? cafLabel(t.caf) : "", data: shareData(t) }; }),
+  };
 
   function setupTimer(tea) {
     const [a, b] = tea.brew.s;

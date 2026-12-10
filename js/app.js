@@ -17,7 +17,7 @@
     const place = e.place;
     return {
       id: curatedIds.has(e.id) ? "x-" + e.id : e.id,
-      name: e.name, names: e.aka || [], type: e.type, blend: e.kind === "blend", listed: true, guide: g,
+      name: e.name, names: e.aka || [], type: e.type, blend: e.kind === "blend", listed: true, guide: g, guideKey: e.guide,
       country: place ? place.country : "", region: place ? place.region : "",
       origin: place ? [{ name: place.region, lat: place.lat, lng: place.lng }] : [],
       brew: g.brew, src: Object.assign({ origin: [] }, g.src), general: ["qty", "temp", "time"],
@@ -51,6 +51,29 @@
         : `No resteeping figures were found for this tea itself, so this is the general method for ${kind}.`, src: [], gen: true }, ...re.notes] });
     }
     if (re !== t.brew.re) t.brew = Object.assign({}, t.brew, { re });
+  });
+  // Caffeine: curated teas carry their own rating; catalogue teas take their guideline's (always general).
+  // Decaffeinated teas are low; a blend that adds mate, guarana, guayusa or coffee says so.
+  const { CAFFEINE } = window.TEA_DATA;
+  const DECAF = /\bdecaf|desteinad|descafeinad/i;
+  const HOJI_POWDER = /\bhou?jicha\b/i;
+  const ADDED_CAF = /\b(mate|guarana|guayusa|coffee|caf[eé]|espresso)\b/i;
+  listed.forEach((t) => {
+    // Own name only: a generic entry's shop aliases can include a decaf product
+    let r = DECAF.test(t.name) ? CAFFEINE.R.decaf
+      : t.guideKey === "matcha" && HOJI_POWDER.test(t.name) ? CAFFEINE.R.hojicha
+      : CAFFEINE.BY_GUIDE[t.guideKey];
+    if (!r) return;
+    r = Object.assign({}, r, { gen: true });
+    const added = t.blend && t.name.match(ADDED_CAF);
+    if (added) {
+      const what = added[1].toLowerCase().replace(/^caf[eé]$|^espresso$/, "coffee");
+      r.notes = [{ t: r.lvl === 0
+        ? `Rooibos itself is caffeine-free, but the ${what} in this blend adds some caffeine.`
+        : `The ${what} in this blend adds caffeine on top of the tea's.`, src: [] }, ...r.notes];
+      if (r.lvl === 0) r.lvl = 1;
+    }
+    t.caf = r;
   });
   const TEAS = curated.concat(listed).sort((a, b) => (a.blend ? 1 : 0) - (b.blend ? 1 : 0) || a.name.localeCompare(b.name));
   const BY_ID = Object.fromEntries(TEAS.map((t) => [t.id, t]));
@@ -364,7 +387,7 @@
         <a class="main" href="#/tea/${t.id}">
           <div class="no">No. ${t.no}</div>
           <div class="n">${esc(t.name)}</div>
-          <div class="o"><span class="dot ${t.type}"></span>${esc(rowMeta(t))}</div>
+          <div class="o"><span class="dot ${t.type}"></span>${esc(rowMeta(t))}${t.caf ? `<span class="caf-s" title="Caffeine: ${esc(cafLabel(t.caf))}">${cafMeter(t.caf.lvl)}<span class="sr">Caffeine: ${esc(cafLabel(t.caf))}</span></span>` : ""}</div>
           <div class="k" aria-label="Leaf ${esc(s.q)}, water ${esc(s.t)}, steep ${esc(s.s)}">
             <span>${esc(s.q)}</span><i>·</i><span>${esc(s.t)}</span><i>·</i><span>${esc(s.s)}</span>
           </div>
@@ -455,6 +478,14 @@
   // Food safety between infusions: no agency covers wet leaves, so this follows the 2-hour room-temperature rule
   const RE_SAFETY = { t: "Finish a session within about 2 hours, and throw the leaves away rather than keeping them wet overnight: brewed tea left at room temperature can grow bacteria, and boiling water does not kill them all.", src: ["nasaTea"], gen: true };
   const reSrcIds = (re) => (re ? [...new Set([...re.notes, ...(re.how === "none" ? [] : [RE_SAFETY])].flatMap((n) => n.src))] : []);
+
+  // ---------- Caffeine meter: four bolts, filled up to the tea's level ----------
+  const BOLT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 2 4.5 13.5h6.2L9.5 22l9-11.6h-6.2z"/></svg>';
+  const cafLabel = (c) => CAFFEINE.SCALE[c.lvl].label;
+  const cafMeter = (lvl) => `<span class="caf-m" aria-hidden="true">${[1, 2, 3, 4].map((i) => `<i class="${i <= lvl ? "on" : ""}">${BOLT}</i>`).join("")}</span>`;
+  // The notes a tea's caffeine section shows: its own, how much brewing matters, and (if resteeped) later cups
+  const cafNotes = (tea) => tea.caf ? [...tea.caf.notes, ...(tea.caf.lvl ? [CAFFEINE.VARIES] : []),
+    ...(tea.caf.lvl && tea.brew.re && tea.brew.re.how !== "none" ? [CAFFEINE.RESTEEP] : [])] : [];
 
   let gradeRefs = () => ""; // set by the page that shows grade cards, so refs use its source numbers
   const codeInfo = (code) => `${esc(GRADES.codes[code].text)}${gradeRefs(GRADES.codes[code].src)}`;
@@ -549,6 +580,7 @@
     ["qty", "temp", "time", "origin"].forEach((f) => (tea.src[f] || []).forEach((id) => add(id, FIELD_LABEL[f])));
     (tea.alts || []).forEach((a) => add(a.src, "other values"));
     reSrcIds(tea.brew.re).forEach((id) => add(id, "resteeping"));
+    cafNotes(tea).forEach((n) => n.src.forEach((id) => add(id, "caffeine")));
     if (leafGrade) {
       const B = GRADES.leaf.broken;
       [...B.src, ...B.textSrc].forEach((id) => add(id, "broken-leaf time"));
@@ -581,6 +613,8 @@
           <div class="no">No. ${tea.no} · <span class="dot ${tea.type}"></span>${esc(TYPES[tea.type])}${tea.blend ? " blend" : ""}${tea.country ? " · " + esc(tea.country) : ""}</div>
           <h1>${esc(tea.name)}</h1>
           ${tea.aka && tea.aka.length ? `<p class="d-aka">${esc(tea.aka.join(" · "))}</p>` : ""}
+          ${tea.caf ? `<button type="button" class="caf-row" id="cafBtn" aria-label="Caffeine: ${esc(cafLabel(tea.caf))}${tea.caf.gen ? " (general guideline)" : ""}. Show details">
+            <span class="caf-k">Caffeine</span>${cafMeter(tea.caf.lvl)}<span class="caf-l">${esc(cafLabel(tea.caf))}${tea.caf.gen ? '<span class="gen-mark">*</span>' : ""}</span></button>` : ""}
         </div>
         <button class="star" id="favBtn" aria-pressed="${fav}" aria-label="${fav ? "Remove from" : "Save to"} quick access">${ICON.star}</button>
       </div>
@@ -632,6 +666,18 @@
         <ul class="alts re-notes">${[...re.notes, ...(re.how === "none" ? [] : [RE_SAFETY])].map((n) => `<li>${esc(n.t)} ${refs(n.src)}${n.gen ? '<span class="gen-mark" title="General guideline">*</span>' : ""}</li>`).join("")}</ul>
       </section>` : ""}
 
+      ${tea.caf ? `
+      <section class="block" id="caffeine">
+        <h2>Caffeine</h2>
+        <div class="caf-big">${cafMeter(tea.caf.lvl)}<div><b>${esc(cafLabel(tea.caf))}${tea.caf.gen ? '<span class="gen-mark" title="General guideline">*</span>' : ""}</b>
+          <span>${esc(CAFFEINE.SCALE[tea.caf.lvl].text)}</span></div></div>
+        <ul class="alts re-notes">${cafNotes(tea).map((n) => `<li>${esc(n.t)} ${refs(n.src)}</li>`).join("")}</ul>
+        <details class="caf-scale"><summary>The scale</summary>
+          <ul>${CAFFEINE.SCALE.map((s) => `<li${s.lvl === tea.caf.lvl ? ' class="cur"' : ""}>${cafMeter(s.lvl)}<b>${esc(s.label)}</b> <span>${esc(s.text)}</span></li>`).join("")}</ul>
+          <p class="note-gen">For a cup brewed as shown on this page. Figures per 100 ml are Japan's official values for brewed tea.</p>
+        </details>
+      </section>` : ""}
+
       ${(tea.origin || []).length ? `
       <section class="block">
         <h2>Origin</h2>
@@ -666,6 +712,7 @@
         : (tea.general || []).length ? `<p class="note-gen end-note"><b>*</b> General guideline: no tea-specific figure was found in producer or official sources, so the value comes from category-level guidance (for example, for all black teas). ${tea.note ? esc(tea.note) : ""}</p>` : ""}
       ${re && !tea.listed && ((re.gen || []).length || re.notes.some((n) => n.gen) || (re.steeps || []).some((st) => st.up || (st.gen || []).length))
         ? `<p class="note-gen end-note"><b>*</b> Resteeping values marked * are general guidance: a method written for a whole category or a related tea, or our reading of an instruction such as “slightly hotter”.</p>` : ""}
+      ${tea.caf && tea.caf.gen ? `<p class="note-gen end-note"><b>*</b> The caffeine level is the general one for ${tea.listed ? esc(tea.guide.label) : "its kind of tea"}: no figure was found for this tea itself.</p>` : ""}
       ${leafOK ? `<p class="note-gen end-note"><b>*</b> With broken leaf selected, the steep time is the general figure for broken-leaf black teas.</p>` : ""}
       ${footer()}`;
 
@@ -722,6 +769,11 @@
     app.querySelector("#moreCue").addEventListener("click", () => {
       const next = app.querySelector(".brew-view").nextElementSibling;
       if (next) window.scrollTo({ top: next.getBoundingClientRect().top + window.scrollY - topbarH() - 8, behavior: "smooth" });
+    });
+    const cafBtn = app.querySelector("#cafBtn");
+    if (cafBtn) cafBtn.addEventListener("click", () => {
+      const sec = app.querySelector("#caffeine");
+      window.scrollTo({ top: sec.getBoundingClientRect().top + window.scrollY - topbarH() - 8, behavior: "smooth" });
     });
 
     // Leaf grade: whole or broken leaf; each grade chip opens its letters

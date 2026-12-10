@@ -864,6 +864,8 @@
   function shareData(tea) {
     return withDefaultUnits(() => {
       const q = qtyParts(tea), t = tempParts(tea), s = timeParts(tea), [a, b] = tea.brew.t;
+      prefs.qty = "tsp"; const tsp = qtyParts(tea); prefs.qty = "g"; // teaspoons too, as °F goes with °C
+      q.sub = `≈ ${tsp.val} ${tsp.unit} · ${q.sub}`;
       return {
         no: tea.no, name: tea.name, aka: (tea.aka || []).join(" · "), site: SITE, head: "Brewing",
         typeLabel: TYPES[tea.type] + (tea.blend ? " blend" : ""), typeColor: TYPE_COLOR()[tea.type], country: tea.country || "", region: tea.region || "",

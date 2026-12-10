@@ -105,6 +105,18 @@ window.TEA_DATA = (function () {
     zimm2025: { name: "Heliyon 11 (2025) — “Let's have another cup of green tea!”: a 2nd infusion of 17 loose-leaf green teas", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC11908554/", kind: "study" },
     hicks1996: { name: "Food Research International 29 (1996) — Caffeine over three successive brews of black, oolong and green tea", url: "https://doi.org/10.1016/0963-9969(96)00038-5", kind: "study" },
     fernando2015: { name: "Nutrition Journal 14 (2015) — Extraction from CTC black tea over brewing time", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC4520228/", kind: "study" },
+
+    // ---- Caffeine
+    fscCaf: { name: "Food Safety Commission of Japan — Fact sheet: caffeine in food (2018), from Japan's Standard Tables of Food Composition", url: "https://www.fsc.go.jp/factsheets/index.data/factsheets_caffeine.pdf", kind: "official" },
+    mextTea: { name: "Ministry of Education (MEXT), Japan — Standard Tables of Food Composition 2020: how the tea infusions were made and which teas were measured", url: "https://www.mext.go.jp/content/20201225-mxt_kagsei-mext_01110_011.pdf", kind: "official" },
+    jetroTea: { name: "JETRO (Japan External Trade Organization) — About Japanese green tea: caffeine level of each tea", url: "https://japan-food.jetro.go.jp/greentea/uk/about.html", kind: "official" },
+    maffTypes: { name: "Ministry of Agriculture, Forestry and Fisheries of Japan — Types of Japanese tea (gyokuro is rich in caffeine; bancha and hojicha vary)", url: "https://www.maff.go.jp/j/seisan/tokusan/cha/attach/pdf/tea_export-4.pdf", kind: "official" },
+    shizuokaTea: { name: "Shizuoka Prefecture, Tea Promotion Division — Types of tea and their benefits (hojicha is low in caffeine)", url: "https://www.pref.shizuoka.jp/kensei/introduction/soshiki/1002123/1041029/chanomiyako/1040637/1027282.html", kind: "official" },
+    kokusenCaf: { name: "National Consumer Affairs Center of Japan (2021) — Caffeine in drinks: hojicha and genmaicha also contain caffeine", url: "https://www.kokusen.go.jp/news/data/n-20211104_3.html", kind: "official" },
+    canDecaf: { name: "Government of Canada, Food and Drug Regulations B.20.005 — Decaffeinated tea: not more than 0.4% caffeine", url: "https://laws-lois.justice.gc.ca/eng/regulations/C.R.C.%2C_c._870/section-B.20.005-20060322.html", kind: "official" },
+    sarcFaq: { name: "South African Rooibos Council — FAQ: rooibos is naturally caffeine free", url: "https://sarooibos.co.za/frequently-asked-questions/", kind: "industry" },
+    chin2008: { name: "Journal of Analytical Toxicology 32 (2008) — Caffeine content of brewed teas: 14–61 mg a cup, no trend by kind of tea", url: "https://doi.org/10.1093/jat/32.8.702", kind: "study" },
+    ayakdas2025: { name: "Foods 14, 2313 (2025) — Caffeine in green, white, yellow, oolong, black and pu-erh infusions by brewing time and temperature", url: "https://doi.org/10.3390/foods14132313", kind: "study" },
   };
 
   // Resteeping: brewing the same leaves again, at the same cup amount. Teas with their own sources get a plan here;
@@ -828,6 +840,66 @@ window.TEA_DATA = (function () {
     },
   ];
 
+  // Caffeine: a 4-step scale for a cup brewed as shown (0 = caffeine-free). Anchored on Japan's official
+  // figures per 100 ml of brewed tea: gyokuro 160 mg, matcha about 70 mg (48 mg in a 70 ml bowl),
+  // black tea 30 mg, sencha and oolong 20 mg; "low" teas are rated low by JETRO, or decaffeinated.
+  // Each rating: lvl, notes [{t, src}], gen = true when the figure is for the kind of tea, not this tea.
+  const CAF_SCALE = [
+    { lvl: 0, label: "Caffeine-free", text: "No caffeine: not made from the tea plant." },
+    { lvl: 1, label: "Low", text: "Less than a cup of sencha: roasted, rice-blended or later-leaf teas, and decaffeinated tea." },
+    { lvl: 2, label: "Moderate", text: "About 20 mg per 100 ml, as in sencha and oolong." },
+    { lvl: 3, label: "High", text: "About 30 mg per 100 ml, as in black tea." },
+    { lvl: 4, label: "Very high", text: "Shade-grown Japanese teas: about 70 mg per 100 ml in a bowl of matcha, 160 mg in gyokuro." },
+  ];
+  const CAF_VARIES = { t: "Caffeine depends as much on the tea and how it is brewed as on its kind: more leaf, hotter water, a longer steep or broken leaf in bags all give more. Measured teas varied more within a kind than between kinds.", src: ["chin2008", "ayakdas2025"] };
+  const CAF_RESTEEP = { t: "A 2nd infusion of the same leaves holds much less: in one study about 69%, 23% and 8% of the caffeine came out in the 1st, 2nd and 3rd brews.", src: ["hicks1996"] };
+  const caf = (lvl, notes, gen) => ({ lvl, notes, gen: !!gen });
+  const CAF = {
+    gyokuro: caf(4, [{ t: "The most caffeine of any common tea: about 160 mg per 100 ml (10 g of leaf in 60 ml at 60 °C, 2.5 min). Shading the bushes before picking raises it; the cool water keeps the bitterness down.", src: ["fscCaf", "maffTypes", "jetroTea"] }]),
+    matcha: caf(4, [{ t: "The whole powdered leaf is drunk: matcha is 3.2% caffeine, so a 1.5 g bowl in 70 ml holds about 48 mg.", src: ["fscCaf", "jetroTea"] }]),
+    matchaMix: caf(4, [{ t: "Rated like plain matcha, whose bowl of 1.5 g holds about 48 mg of caffeine. Latte and flavoured mixes have less matcha per spoon, so check the packet.", src: ["fscCaf"] }], true),
+    sencha: caf(2, [{ t: "About 20 mg per 100 ml (10 g of leaf in 430 ml at 90 °C, 1 min): medium for a Japanese tea. Brewed stronger, as in a small cup, it holds more.", src: ["fscCaf", "jetroTea"] }]),
+    senchaGen: caf(2, [{ t: "No figure was found for this tea itself; it is shown like sencha, about 20 mg per 100 ml.", src: ["fscCaf", "jetroTea"] }], true),
+    hojicha: caf(1, [{ t: "Lower in caffeine than other green teas: it is roasted from bancha and stems. It is still not caffeine-free.", src: ["jetroTea", "shizuokaTea", "kokusenCaf"] }]),
+    genmaicha: caf(1, [{ t: "Low: the toasted rice has no caffeine, so a spoonful holds less tea leaf. It is still not caffeine-free.", src: ["jetroTea", "kokusenCaf"] }]),
+    bancha: caf(1, [{ t: "No figure was found for bancha itself, and its make-up varies widely. It is rated like hojicha and genmaicha, which are made from it and are low in caffeine.", src: ["maffTypes", "jetroTea"] }], true),
+    black: caf(3, [{ t: "About 30 mg per 100 ml (5 g of leaf in 360 ml of boiling water, 1.5–4 min), measured on Dimbula, Uva and Ruhuna (Ceylon), Darjeeling, Assam and Kenyan teas.", src: ["fscCaf", "mextTea"] }]),
+    blackGen: caf(3, [{ t: "No figure was found for this tea itself; it is shown like black tea, about 30 mg per 100 ml.", src: ["fscCaf", "mextTea"] }], true),
+    blackBroken: caf(3, [
+      { t: "Black tea holds about 30 mg per 100 ml.", src: ["fscCaf", "mextTea"] },
+      { t: "Small, broken leaf gives up caffeine faster: brewed in the cup, black tea bags gave about 39 mg per 200 ml against 24 mg for loose leaf.", src: ["ayakdas2025"] }], true),
+    oolong: caf(2, [{ t: "About 20 mg per 100 ml, like sencha (15 g of leaf in 650 ml at 90 °C, 30 s). In a study, oolong gave the least caffeine of six kinds of tea in short, cool steeps, and as much as green or black tea after 5 min with boiling water.", src: ["fscCaf", "ayakdas2025"] }], true),
+    green: caf(2, [{ t: "Green tea: 2 g in 200 ml at 80 °C gave 11 mg of caffeine after 2 min and 23 mg after 5 min in a study, about as much as black tea brewed the same way. It is usually brewed cooler and shorter, so a cup tends to hold less.", src: ["ayakdas2025", "fscCaf"] }], true),
+    white: caf(2, [{ t: "Often said to be low in caffeine, but the buds it is made from are rich in it. Brewed cool, a cup is moderate: 2 g in 200 ml at 80 °C gave 6 mg after 2 min and 26 mg after 5 min in a study, about as much as green tea.", src: ["ayakdas2025", "chin2008"] }], true),
+    yellow: caf(2, [{ t: "Shown like green tea. In one study, the few yellow teas tested gave the most caffeine of six kinds (37 mg per 200 ml after 5 min at 80 °C), so it may be higher.", src: ["ayakdas2025"] }], true),
+    dark: caf(3, [{ t: "Pu-erh gave about as much caffeine as black tea in a study (25 against 23 mg per 200 ml after 5 min at 80 °C), and more with longer, hotter steeps.", src: ["ayakdas2025"] }], true),
+    rooibos: caf(0, [{ t: "Naturally caffeine-free: rooibos is a South African herb, not the tea plant.", src: ["sarcFaq"] }, { t: "No caffeine was detected in herbal teas.", src: ["chin2008"] }]),
+    herbal: caf(0, [{ t: "Rooibos and honeybush are herbs, not the tea plant, and have no caffeine. A blend is caffeine-free if it adds no tea, mate, guarana or coffee: check the packet.", src: ["sarcFaq", "chin2008"] }], true),
+    decaf: caf(1, [{ t: "Decaffeinated tea still keeps a little caffeine: measured decaf teas held under 12 mg a cup, and Canada allows up to 0.4% in the leaf.", src: ["chin2008", "canDecaf"] }]),
+  };
+  // Curated teas → rating
+  const CAF_BY_ID = {
+    "hojicha-kagoshima": CAF.hojicha, "sencha-kagoshima": CAF.sencha, "fukamushi-sencha": CAF.senchaGen, gyokuro: CAF.gyokuro,
+    matcha: CAF.matcha, bancha: CAF.bancha, kukicha: CAF.senchaGen, genmaicha: CAF.genmaicha, tamaryokucha: CAF.senchaGen,
+    "darjeeling-chamong-ff-op": CAF.black, "darjeeling-ff-badamtam": CAF.black, "darjeeling-ff-singell": CAF.black,
+    "darjeeling-sf-makaibari": CAF.black, "assam-orthodox": CAF.black, "assam-ctc": CAF.blackBroken, nilgiri: CAF.blackGen,
+    "nepal-jun-chiyabari": CAF.blackGen, "ceylon-nuwara-eliya": CAF.blackGen, "ceylon-kandy": CAF.blackGen, "ceylon-uva": CAF.black,
+    "ceylon-dimbula": CAF.black, "ceylon-ruhuna": CAF.black, "kenya-black": CAF.black, "english-breakfast": CAF.blackBroken,
+    "irish-breakfast": CAF.blackBroken, "earl-grey": CAF.blackGen, keemun: CAF.blackGen, "dian-hong": CAF.blackGen,
+    "lapsang-souchong": CAF.blackGen, "silver-needle": CAF.white, "bai-mu-dan": CAF.white, "junshan-yinzhen": CAF.yellow,
+    longjing: CAF.green, biluochun: CAF.green, "huangshan-maofeng": CAF.green, gunpowder: CAF.green, "chun-mee": CAF.green,
+    jasmine: CAF.green, "tie-guan-yin": CAF.oolong, "da-hong-pao": CAF.oolong, "dong-ding": CAF.oolong, alishan: CAF.oolong,
+    "oriental-beauty": CAF.oolong, "jin-xuan": CAF.oolong, "puerh-shou": CAF.dark,
+  };
+  // Catalogue teas → rating by the guideline they follow (always general)
+  const CAF_BY_GUIDE = {
+    black: CAF.blackGen, green: CAF.green, green_jp: CAF.senchaGen, hojicha: CAF.hojicha, matcha: CAF.matchaMix,
+    white: CAF.white, yellow: CAF.yellow, oolong: CAF.oolong, dark: CAF.dark, rooibos: CAF.herbal,
+    "tea:genmaicha": CAF.genmaicha, "tea:bancha": CAF.bancha,
+  };
+  T.forEach((t) => { t.caf = CAF_BY_ID[t.id]; });
+  const CAFFEINE = { SCALE: CAF_SCALE, R: CAF, BY_GUIDE: CAF_BY_GUIDE, VARIES: CAF_VARIES, RESTEEP: CAF_RESTEEP };
+
   const RE_NONE = { broken: RE.noneBroken, herbal: RE.noneHerbal, matcha: RE.noneMatcha };
-  return { SOURCES, T, GEN, GUIDE, GRADES, RE_DEFAULT, RE_NONE };
+  return { SOURCES, T, GEN, GUIDE, GRADES, RE_DEFAULT, RE_NONE, CAFFEINE };
 })();
